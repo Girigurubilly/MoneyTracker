@@ -7,8 +7,9 @@ import { ScreenHeader } from "@/components/shared";
 import { ReportAiButton, ReportAiSheet } from "@/components/report-ai-sheet";
 import { renderAdhocBriefMarkdown } from "@/lib/calc/adhoc-brief";
 import { adhocSettled } from "@/lib/calc/budget";
+import { toHkd } from "@/lib/calc/fx";
 import { categoryPath } from "@/lib/categories";
-import { todayISO } from "@/lib/format";
+import { money, todayISO } from "@/lib/format";
 import { pickName } from "@/lib/i18n";
 import type { AdhocBudget, FxRate, WishItem } from "@/lib/types";
 import { useApp, newId } from "@/store/app";
@@ -255,6 +256,7 @@ function MonthRows({
   const t = useT();
   const txs = useApp((s) => s.transactions);
   if (!rows.length) return <p className="px-5 py-2 text-sm text-muted">{empty}</p>;
+  const total = rows.reduce((sum, a) => sum + Math.abs(toHkd(a.amount, a.currency, rates)), 0);
   return (
     <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
       {rows.map((a) => {
@@ -300,6 +302,10 @@ function MonthRows({
           </div>
         );
       })}
+      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
+        <span className="text-sm font-medium text-muted">{t.budget.adhocSubtotal}</span>
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-expense">{money(-total, "HKD", { sign: true })}</span>
+      </div>
     </div>
   );
 }
