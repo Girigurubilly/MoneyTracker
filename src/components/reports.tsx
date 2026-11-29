@@ -75,6 +75,7 @@ export function ReportsHub() {
   return (
     <div className="pb-10">
       <ScreenHeader title={t.reports.title} large />
+      <div className="page-spread">
       {groups.map((g) => (
         <div key={g.id}>
           <SectionLabel>{g.title}</SectionLabel>
@@ -94,6 +95,7 @@ export function ReportsHub() {
           </Group>
         </div>
       ))}
+      </div>
     </div>
   );
 }
@@ -172,7 +174,8 @@ export function DashboardPage() {
   return (
     <div className="pb-24">
       <ScreenHeader title={t.reports.dashboard} backTo="/reports" />
-      <Enter>
+      <div className="page-spread">
+      <Enter className="page-spread-span">
         <div className="mx-4 mb-3 overflow-hidden rounded-2xl bg-elevated p-4">
           <button type="button" className="tr-press w-full text-left" onClick={() => setExplain("available")}>
             <div className="text-xs font-medium text-accent">
@@ -276,7 +279,7 @@ export function DashboardPage() {
         </div>
       </Enter>
 
-      <Enter delay>
+      <Enter delay className="page-spread-span">
         <Link to="/reports/retirement" className="tr-press mx-4 mt-3 block rounded-xl bg-elevated p-4">
           <div className="flex items-start justify-between gap-2">
             <h2 className="text-base font-semibold">{t.reports.retirement}</h2>
@@ -312,7 +315,10 @@ export function DashboardPage() {
         </Link>
       </Enter>
 
+      <div className="page-spread-span">
       <Disclaimer>{t.reports.disclaimer}</Disclaimer>
+      </div>
+      </div>
 
       {explainCopy ? (
         <Overlay open onClose={() => setExplain(null)} title={explainCopy.title}>

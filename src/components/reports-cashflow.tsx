@@ -256,7 +256,7 @@ function FlowSankey({
   let outOff = 0;
   return (
     <div className="mx-2 mt-3 overflow-x-auto">
-      <svg viewBox={`0 0 ${w} ${h}`} className="mx-auto w-full max-w-lg" style={{ height: Math.min(460, Math.max(280, h * 0.95)) }}>
+      <svg viewBox={`0 0 ${w} ${h}`} className="mx-auto w-full max-w-lg roomy:max-w-none" style={{ height: Math.min(460, Math.max(280, h * 0.95)) }}>
         {inNodes.map((n) => {
           const link = ribbon(left + bar, n.y, n.h, mid1, totalY + (n.y - pad) * (totalH / Math.max(usable, 1)), n.h * (totalH / Math.max(yIn - pad, 1)), n.color);
           return (
