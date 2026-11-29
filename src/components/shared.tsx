@@ -26,7 +26,7 @@ export function ScreenHeader({
 }) {
   if (backTo || onBack) {
     return (
-      <header className="relative flex items-center justify-between px-2 pb-2 pt-[max(0.4rem,env(safe-area-inset-top))]">
+      <header className="relative flex items-center justify-between px-2 pb-2 pt-[max(0.4rem,env(safe-area-inset-top))] short:pb-1">
         <BackControl backTo={backTo} onBack={onBack} />
         <h1 className="absolute left-1/2 max-w-[58%] -translate-x-1/2 truncate text-center text-lg font-semibold tracking-tight">
           {title}
@@ -36,8 +36,8 @@ export function ScreenHeader({
     );
   }
   return (
-    <header className="flex items-end justify-between px-5 pb-3 pt-[max(0.9rem,env(safe-area-inset-top))]">
-      <h1 className={cn("font-semibold tracking-tight", large ? "text-3xl" : "text-xl")}>{title}</h1>
+    <header className="flex items-end justify-between px-5 pb-3 pt-[max(0.9rem,env(safe-area-inset-top))] short:pb-1.5 short:pt-[max(0.4rem,env(safe-area-inset-top))]">
+      <h1 className={cn("font-semibold tracking-tight", large ? "text-3xl short:text-2xl" : "text-xl")}>{title}</h1>
       {right}
     </header>
   );
@@ -241,7 +241,7 @@ export function Overlay({
           "relative z-[81] w-full overflow-y-auto bg-background",
           page
             ? "rt-page-in h-dvh max-h-dvh pb-[max(1rem,env(safe-area-inset-bottom))]"
-            : "rt-sheet-in max-h-[92dvh] rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))] md:max-w-md md:rounded-2xl",
+            : "rt-sheet-in max-h-[92dvh] rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))] short:max-h-[100dvh] md:max-w-md md:rounded-2xl",
         )}
       >
         {title ? (

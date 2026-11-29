@@ -786,133 +786,93 @@ html[data-motion="off"] .rt-fold {
   }
 }
 
-/* iPhone Duo only. Pose comes from the physical screen, so iPhone Pro,
-   Pro Max and Air keep the normal phone layout in every orientation.
-   cover: folded portrait — short, with Safari's column on the right
-   strip: folded landscape — very short
-   book:  unfolded landscape — menu left of the hinge, page on the right
-   open:  unfolded portrait — one wide column, bottom tabs stay */
-html[data-duo="book"] .app-shell {
-  max-width: none !important;
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
-}
-html[data-duo="book"] .app-shell.app-today {
-  padding-bottom: calc(3.5rem + 1.4rem + env(safe-area-inset-bottom));
-}
-html[data-duo="book"] .app-tabbar {
-  display: none !important;
-}
-html[data-duo="book"] .app-side {
-  display: flex !important;
-  width: 13rem;
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
-}
-html[data-duo="book"] .app-main {
-  margin-left: 13rem !important;
-  padding-right: max(0px, env(safe-area-inset-right));
-}
-html[data-duo="book"] .app-fab {
-  bottom: max(1rem, env(safe-area-inset-bottom)) !important;
-  right: max(1rem, env(safe-area-inset-right)) !important;
-}
-html[data-duo="book"] .app-side a {
-  min-height: 2.75rem;
-  font-size: 1rem;
-}
+/* Fluid layout for phone, cover, fold, and desktop. Pixel media queries
+   (not rem) so root font-size changes cannot shift the breakpoints.
+   Official Safari 27.1 CSS viewports (WebKit, 23 Oct 2026):
+     Outer portrait  382 × 580/618
+     Outer landscape 594 × 368/406
+     Inner portrait  669 × 867/902  (one tab)
+     Inner landscape 951 × 585/620  (one tab, default open pose)
+     Inner split     385 × 571/609  (two windows)
+   roomy = wide enough to drop the 512px phone column (covers 594 and 669).
+   rail  = comfortable-wide chrome: sidebar + full width. Needs width AND
+           height so short phone landscapes never get a tall left rail.
+   short = compact vertical rhythm (covers ~368–430-tall landscapes). */
+@custom-variant roomy (@media (min-width: 560px));
+@custom-variant rail (@media (min-width: 900px) and (min-height: 520px));
+@custom-variant short (@media (max-height: 480px));
 
-html[data-duo="open"] .app-shell {
-  max-width: none;
-}
-
-html[data-duo="cover"] .app-shell::after {
-  content: "";
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  z-index: 50;
-  width: 1px;
-  background: var(--color-background);
-  pointer-events: none;
-}
-
-html[data-duo="cover"] .app-shell,
-html[data-duo="strip"] .app-shell {
-  padding-bottom: calc(3.25rem + 1rem + env(safe-area-inset-bottom));
-}
-html[data-duo="cover"] .app-shell.app-today,
-html[data-duo="strip"] .app-shell.app-today {
-  padding-bottom: calc(3.25rem + 3.5rem + 0.7rem + env(safe-area-inset-bottom));
-}
-html[data-access="elderly"][data-duo="cover"] .app-shell,
-html[data-access="elderly"][data-duo="strip"] .app-shell {
-  padding-bottom: calc(4.5rem + 1rem + env(safe-area-inset-bottom));
-}
-html[data-access="elderly"][data-duo="cover"] .app-shell.app-today,
-html[data-access="elderly"][data-duo="strip"] .app-shell.app-today {
-  padding-bottom: calc(4.5rem + 3.5rem + 0.7rem + env(safe-area-inset-bottom));
-}
-
-html[data-duo="cover"] h1.text-3xl,
-html[data-duo="strip"] h1.text-3xl {
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-html[data-duo="cover"] .td-day,
-html[data-duo="strip"] .td-day {
-  width: 2.5rem;
-  height: 2.5rem;
-}
-html[data-duo="cover"] .app-tab-link:not(.app-tab-elderly),
-html[data-duo="strip"] .app-tab-link:not(.app-tab-elderly) {
-  height: 3.25rem;
-}
-html[data-duo="cover"] .app-fab,
-html[data-duo="strip"] .app-fab {
-  bottom: calc(3.25rem + 0.7rem + env(safe-area-inset-bottom)) !important;
-}
-html[data-access="elderly"][data-duo="cover"] .app-fab,
-html[data-access="elderly"][data-duo="strip"] .app-fab {
-  bottom: calc(4.5rem + 0.7rem + env(safe-area-inset-bottom)) !important;
-}
-
-html[data-duo="strip"] .app-main header {
-  padding-top: max(0.35rem, env(safe-area-inset-top));
-  padding-bottom: 0;
-}
-
-/* Opened flat and wide: Safari gives the page about 951×585 when this app
-   is the only window. Do not require a coarse pointer — the inner screen
-   matches like an iPad, so the old query never fired. A Pro sideways is
-   shorter than 500px, so it stays a single column. */
-@media (min-width: 860px) and (max-width: 1100px) and (min-height: 500px) and (max-height: 780px) {
+@media (min-width: 560px) {
   .app-shell {
-    max-width: none !important;
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    max-width: none;
   }
-  .app-shell.app-today {
-    padding-bottom: calc(3.5rem + 1.4rem + env(safe-area-inset-bottom));
+  .app-nav-dock .app-nav-grid {
+    max-width: none;
   }
-  .app-tabbar {
-    display: none !important;
+  .page-spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.75rem 0;
   }
-  .app-side {
-    display: flex !important;
-    width: 13rem;
-    padding-left: max(1rem, env(safe-area-inset-left));
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  .page-spread-span {
+    grid-column: 1 / -1;
   }
-  .app-main {
-    margin-left: 13rem !important;
-    padding-right: max(0px, env(safe-area-inset-right));
+  .today-spread {
+    display: grid;
+    grid-template-columns: minmax(16.5rem, 1fr) minmax(17.5rem, 1.15fr);
+    grid-template-areas:
+      "trip day"
+      "cal day";
+    align-items: start;
+    gap: 0.25rem 0.25rem;
   }
+  .today-spread-trip { grid-area: trip; }
+  .today-spread-cal { grid-area: cal; }
+  .today-spread-day { grid-area: day; }
+  .today-spread:not(:has(.today-spread-trip)) {
+    grid-template-areas: "cal day";
+  }
+}
+
+@media (min-width: 900px) and (min-height: 520px) {
+  .app-shell {
+    max-width: none;
+    padding-bottom: 0;
+  }
+  .app-shell > .app-main {
+    margin-left: 14rem;
+  }
+  .app-nav-dock,
   .app-fab {
-    bottom: max(1rem, env(safe-area-inset-bottom)) !important;
-    right: max(1rem, env(safe-area-inset-right)) !important;
+    display: none;
   }
-  .app-side a {
-    min-height: 2.75rem;
-    font-size: 1rem;
+  .app-rail {
+    display: block;
+  }
+}
+
+@media (min-width: 560px) and (min-height: 481px) {
+  /* On taller roomy screens the trip banner spans the full content width. */
+  .today-spread:has(.today-spread-trip) {
+    grid-template-areas:
+      "trip trip"
+      "cal day";
+  }
+}
+
+@media (min-width: 560px) and (max-height: 480px) {
+  .today-spread-cal,
+  .today-spread-day {
+    max-height: calc(100dvh - 6.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-height: 480px) {
+  .app-fab {
+    width: 3rem;
+    height: 3rem;
   }
 }

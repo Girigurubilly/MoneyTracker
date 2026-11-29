@@ -6,7 +6,7 @@ import { pickName } from "@/lib/i18n";
 import { Link } from "@tanstack/react-router";
 import { activityDates, plannedIso, monthStats } from "@/lib/derived";
 import { MONTH_TOTAL_BUDGET_ID } from "@/lib/types";
-import { adhocSettled, chargedDayOf, chargedIso, forecastTone, regularSettledInMonth } from "@/lib/calc/budget";
+import { chargedDayOf, chargedIso, forecastTone, regularSettledInMonth } from "@/lib/calc/budget";
 import { toHkd } from "@/lib/calc/fx";
 import { cashflowSide } from "@/lib/calc/ledger";
 import type { AdhocBudget, Locale, MoneyUnit, Recurring, Transaction } from "@/lib/types";
@@ -37,10 +37,10 @@ export function TodayScreen() {
   }, [locale, setLocale]);
 
   return (
-    <div className="flex min-h-[calc(100dvh-4.25rem)] flex-col lg:min-h-dvh">
-      <header className="px-4 pb-2 pt-[max(0.9rem,env(safe-area-inset-top))]">
+    <div className="flex min-h-[calc(100dvh-4.25rem)] flex-col rail:min-h-dvh">
+      <header className="px-4 pb-2 pt-[max(0.9rem,env(safe-area-inset-top))] short:pb-1 short:pt-[max(0.4rem,env(safe-area-inset-top))]">
         <div className="flex items-end justify-between gap-2">
-          <h1 className="whitespace-nowrap text-3xl font-semibold tracking-tight">{monthTitle(selected, locale)}</h1>
+          <h1 className="whitespace-nowrap text-3xl font-semibold tracking-tight short:text-2xl">{monthTitle(selected, locale)}</h1>
           <div className="mb-0.5 flex shrink-0 items-center">
             <button
               type="button"
@@ -75,14 +75,7 @@ export function TodayScreen() {
           </button>
         </div>
       </header>
-      {covering.length ? (
-        <div className="mb-3 space-y-2">
-          {covering.map((trip) => (
-            <ActiveTripCard key={trip.id} trip={trip} day={selected} />
-          ))}
-        </div>
-      ) : null}
-      <TodayBody />
+      <TodayBody covering={covering} />
     </div>
   );
 }
@@ -106,8 +99,8 @@ function ActiveTripCard({ trip, day }: { trip: Trip; day: string }) {
   const linked = Boolean(trip.plannerId);
   const dayLabel = day === todayISO() ? t.today.tripSpentToday : t.today.tripSpentOn.replace("{date}", mdLabel(day, locale));
   return (
-    <section className="rt-enter mx-4 overflow-hidden rounded-2xl bg-elevated" aria-label={t.today.onTripToday.replace("{name}", name)}>
-      <div className="flex items-start justify-between gap-2 pl-4 pr-2 pt-2">
+    <section className="rt-enter mx-4 overflow-hidden rounded-2xl bg-elevated short:mx-3" aria-label={t.today.onTripToday.replace("{name}", name)}>
+      <div className="flex items-start justify-between gap-2 pl-4 pr-2 pt-2 short:pt-1">
         <div className="min-w-0 flex-1 pt-1.5">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span className="break-words text-sm font-semibold leading-snug">{name}</span>
@@ -129,8 +122,8 @@ function ActiveTripCard({ trip, day }: { trip: Trip; day: string }) {
           <ArrowUpRight className="size-3.5 opacity-70" strokeWidth={1.8} />
         </a>
       </div>
-      <div className="flex items-center gap-4 px-4 pb-3 pt-2">
-        <div className="relative shrink-0" role="img" aria-label={hasBudget ? t.today.tripUsedAria.replace("{pct}", String(pct)) : t.today.tripNoBudget}>
+      <div className="flex items-center gap-4 px-4 pb-3 pt-2 short:gap-2 short:px-3 short:pb-2 short:pt-1">
+        <div className="relative shrink-0 short:hidden" role="img" aria-label={hasBudget ? t.today.tripUsedAria.replace("{pct}", String(pct)) : t.today.tripNoBudget}>
           <ProgressRing
             value={hasBudget ? split.paid / budget : 0}
             extra={hasBudget ? split.scheduled / budget : 0}
@@ -183,7 +176,7 @@ function ActiveTripCard({ trip, day }: { trip: Trip; day: string }) {
   );
 }
 
-function TodayBody() {
+function TodayBody({ covering }: { covering: Trip[] }) {
   const t = useT();
   const locale = useUi((s) => s.locale);
   const selected = useUi((s) => s.selectedDate);
@@ -239,8 +232,16 @@ function TodayBody() {
   const [showSummary, setShowSummary] = useState(false);
 
   return (
-    <div className="pb-10">
-      <div className="rt-enter mx-4 mb-4 rounded-xl bg-elevated px-2 py-3">
+    <div className="today-spread pb-10">
+      {covering.length ? (
+        <div className="today-spread-trip mb-3 space-y-2 short:mb-2">
+          {covering.map((trip) => (
+            <ActiveTripCard key={trip.id} trip={trip} day={selected} />
+          ))}
+        </div>
+      ) : null}
+      <div className="today-spread-cal">
+      <div className="rt-enter mx-4 mb-4 rounded-xl bg-elevated px-2 py-3 short:mb-2 short:py-1.5">
           <div className="grid grid-cols-7 text-center text-xs text-muted">
             {weekdays.map((w) => (
               <div key={w} className="py-1">
@@ -256,7 +257,7 @@ function TodayBody() {
                   type="button"
                   onClick={() => setSelected(c.iso)}
                   className={cn(
-                    "td-day tr-press relative mx-auto flex size-12 flex-col items-center justify-center rounded-full text-sm",
+                    "td-day tr-press relative mx-auto flex size-12 flex-col items-center justify-center rounded-full text-sm short:size-9 short:text-xs",
                     c.iso === selected && "bg-accent font-semibold text-on-accent",
                     c.iso === today && c.iso !== selected && "font-semibold text-accent",
                   )}
@@ -335,8 +336,10 @@ function TodayBody() {
           <Hairline />
         </>
       ) : null}
+      </div>
 
-      <div className="rt-enter-delay flex items-baseline justify-between gap-3 px-5 pb-1 pt-5">
+      <div className="today-spread-day">
+      <div className="rt-enter-delay flex items-baseline justify-between gap-3 px-5 pb-1 pt-5 short:pt-2">
         <h2 className="text-sm font-medium text-muted">{t.today.dayTx}</h2>
         {paid.length ? (
           <span className={cn("text-sm font-semibold tabular-nums", dayNet > 0 ? "text-income" : dayNet < 0 ? "text-expense" : "text-muted")}>
@@ -390,6 +393,7 @@ function TodayBody() {
           ))}
         </>
       ) : null}
+      </div>
     </div>
   );
 }
@@ -490,16 +494,6 @@ function monthSchedule(opts: {
         t.payee === tx.payee,
     );
     if (already) continue;
-    const coveredByAdhoc =
-      tx.adhoc &&
-      opts.adhoc.some(
-        (a) =>
-          !adhocSettled(a, opts.posted, opts.monthKey) &&
-          (a.date === tx.date || a.month === tx.date.slice(0, 7)) &&
-          Math.abs(a.amount - tx.amount) < 0.01 &&
-          (a.label === tx.payee || a.labelZh === tx.payeeZh),
-      );
-    if (coveredByAdhoc) continue;
     const day = Number(tx.date.slice(8, 10)) || 1;
     const spend = tx.type === "expense" || Boolean(tx.countsAsExpense);
     const transfer = tx.type === "transfer" && !tx.countsAsExpense;

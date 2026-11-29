@@ -33,50 +33,6 @@ export function AppGate({ children }: { children: ReactNode }) {
   const replay = search?.replay === true || search?.replay === "1" || search?.replay === "true";
 
   useEffect(() => {
-    const apply = () => {
-      const w = Math.round(Math.max(window.innerWidth, window.visualViewport?.width || 0));
-      const h = Math.round(Math.max(window.innerHeight, window.visualViewport?.height || 0));
-      const coarse = window.matchMedia("(pointer: coarse)").matches;
-      const prev = document.documentElement.dataset.duo;
-      let pose = "phone";
-      // Opened flat and wide is about 951×585. The inner screen reports like an
-      // iPad, so this must not depend on a coarse pointer. A Pro turned
-      // sideways is shorter than 500. Keep the split while the keyboard is up.
-      const wide = w > h && w >= 860 && w <= 1100 && (prev === "book" || (h >= 500 && h <= 780));
-      if (wide) {
-        pose = "book";
-      } else if (!coarse) {
-        pose = "desk";
-      } else if (h > w && w >= 630 && w <= 720 && h >= 740) {
-        pose = "open";
-      } else {
-        const sw = window.screen?.width || 0;
-        const sh = window.screen?.height || 0;
-        const long = Math.max(sw, sh);
-        const short = Math.min(sw, sh);
-        const outer = short >= 440 && short <= 520 && long >= 640 && long <= 740;
-        if (outer && w > h) pose = "strip";
-        else if (outer && h > w && w <= 430) pose = "cover";
-      }
-      document.documentElement.dataset.duo = pose;
-    };
-    apply();
-    window.addEventListener("resize", apply);
-    window.addEventListener("orientationchange", apply);
-    const vv = window.visualViewport;
-    vv?.addEventListener("resize", apply);
-    return () => {
-      window.removeEventListener("resize", apply);
-      window.removeEventListener("orientationchange", apply);
-      vv?.removeEventListener("resize", apply);
-    };
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.dataset.access = access;
-  }, [access]);
-
-  useEffect(() => {
     // Fixed name so TripPlanner reuses this tab (target="money-tracker") instead of opening another.
     window.name = "money-tracker";
     // Onboarding redirect drops the hash; keep a #proposal= / #link= for after it.
@@ -112,8 +68,7 @@ export function AppGate({ children }: { children: ReactNode }) {
   return (
     <div
       className={cn(
-        "app-shell relative mx-auto min-h-dvh max-w-lg bg-background lg:max-w-none lg:pb-0",
-        onToday && "app-today",
+        "app-shell relative mx-auto min-h-dvh max-w-lg bg-background",
         onToday
           ? access === "elderly"
             ? "pb-[calc(4.5rem+2.25rem+env(safe-area-inset-bottom))]"
@@ -123,7 +78,7 @@ export function AppGate({ children }: { children: ReactNode }) {
             : "pb-[calc(4rem+1rem+env(safe-area-inset-bottom))]",
       )}
     >
-      <div className="app-main overflow-x-hidden lg:ml-56">{children}</div>
+      <div className="app-main overflow-x-hidden">{children}</div>
       <AddFab />
       <Nav />
       <AddFlow />
@@ -247,7 +202,7 @@ function AddFab() {
       aria-label={t.add.title}
       onClick={() => openAdd("expense")}
       style={{ bottom: `calc(${bar} + 0.7rem + env(safe-area-inset-bottom))` }}
-      className="app-fab fixed right-[max(1rem,env(safe-area-inset-right))] z-30 grid size-14 place-items-center rounded-full bg-accent text-on-accent shadow-lg lg:hidden"
+      className="app-fab fixed right-4 z-30 grid size-14 place-items-center rounded-full bg-accent text-on-accent shadow-lg"
     >
       <Plus className="size-7" strokeWidth={1.8} />
     </button>
@@ -273,20 +228,20 @@ function Nav() {
   const cols = items.length === 4 ? "grid-cols-4" : items.length === 3 ? "grid-cols-3" : "grid-cols-5";
   return (
     <>
-      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-elevated pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden">
-        <div className={cn("mx-auto grid max-w-lg", cols)}>
+      <nav className="app-nav-dock fixed inset-x-0 bottom-0 z-40 border-t border-line bg-elevated pb-[env(safe-area-inset-bottom)]">
+        <div className={cn("app-nav-grid mx-auto grid max-w-lg", cols)}>
           {items.map((it) => (
-            <Link key={it.to} to={it.to} className={cn("app-tab-link flex h-16 flex-col items-center justify-center gap-0.5 text-xs", access === "elderly" && "app-tab-elderly h-[4.5rem] text-sm", it.match(path) ? "text-accent" : "text-muted")}>
+            <Link key={it.to} to={it.to} className={cn("flex h-16 flex-col items-center justify-center gap-0.5 text-xs", access === "elderly" && "h-[4.5rem] text-sm", it.match(path) ? "text-accent" : "text-muted")}>
               <CategoryIcon name={iconFor(it.slot)} className={access === "elderly" ? "size-6" : "size-5"} />
               {it.label}
             </Link>
           ))}
         </div>
       </nav>
-      <aside className="app-side fixed bottom-0 left-0 top-0 z-40 hidden w-56 flex-col gap-1 overflow-y-auto border-r border-line bg-elevated p-4 pt-[max(1rem,env(safe-area-inset-top))] lg:flex">
-        <div className="mb-6 px-3 text-lg font-semibold">{t.app}</div>
+      <aside className="app-rail fixed bottom-0 left-0 top-0 hidden w-56 border-r border-line bg-elevated p-4">
+        <div className="mb-6 text-lg font-semibold">{t.app}</div>
         {items.map((it) => (
-          <Link key={it.to} to={it.to} className={cn("flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm", it.match(path) ? "bg-accent-soft text-accent" : "text-muted")}>
+          <Link key={it.to} to={it.to} className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-sm", it.match(path) ? "bg-accent-soft text-accent" : "text-muted")}>
             <CategoryIcon name={iconFor(it.slot)} className="size-4" />
             {it.label}
           </Link>
