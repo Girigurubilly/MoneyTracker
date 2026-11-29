@@ -71,7 +71,7 @@ function AddTypePicker({ onPick, onWallet, onClose }: { onPick: (t: TxType) => v
             <button
               key={k.id}
               type="button"
-              className={`tr-press flex min-h-28 flex-col items-center justify-center rounded-2xl text-base font-semibold ${k.tone}`}
+              className={`tr-press flex min-h-28 flex-col items-center justify-center rounded-2xl text-base font-semibold short:min-h-20 ${k.tone}`}
               onClick={() => onPick(k.id)}
             >
               {t.add[k.id]}
@@ -80,7 +80,7 @@ function AddTypePicker({ onPick, onWallet, onClose }: { onPick: (t: TxType) => v
           {kid ? null : (
           <button
             type="button"
-            className="tr-press flex min-h-28 flex-col items-center justify-center rounded-2xl bg-watch-soft text-base font-semibold text-watch"
+            className="tr-press flex min-h-28 flex-col items-center justify-center rounded-2xl bg-watch-soft text-base font-semibold text-watch short:min-h-20"
             onClick={onWallet}
           >
             {t.add.applePay}

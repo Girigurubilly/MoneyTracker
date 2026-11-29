@@ -23,8 +23,8 @@ export function AmountKeypad({
   const currencyArmed = useRef(false);
 
   return (
-    <div className="border-t border-line bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
-      <div className="grid grid-cols-5 gap-1.5">
+    <div className="border-t border-line bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 short:pt-1 short:pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+      <div className="grid grid-cols-5 gap-1.5 short:gap-1">
         <PadKey tone="op" onClick={() => press("+")}>
           +
         </PadKey>
@@ -32,8 +32,8 @@ export function AmountKeypad({
         <PadKey onClick={() => press("2")}>2</PadKey>
         <PadKey onClick={() => press("3")}>3</PadKey>
         {onCurrency && currency ? (
-          <div className="relative h-14">
-            <div className="pointer-events-none grid h-14 place-items-center rounded-lg bg-elevated text-sm font-semibold">{currency}</div>
+          <div className="relative h-14 short:h-10">
+            <div className="pointer-events-none grid h-14 place-items-center rounded-lg bg-elevated text-sm font-semibold short:h-10">{currency}</div>
             <select
               aria-label={t.common.currency}
               value={currency}
@@ -119,7 +119,7 @@ function PadKey({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex h-14 items-center justify-center rounded-lg text-xl font-medium tabular-nums active:opacity-80",
+        "flex h-14 items-center justify-center rounded-lg text-xl font-medium tabular-nums active:opacity-80 short:h-10 short:text-lg",
         tone === "op" && "bg-watch text-on-accent",
         tone === "num" && "bg-elevated",
         tone === "fn" && "bg-elevated text-base text-muted",

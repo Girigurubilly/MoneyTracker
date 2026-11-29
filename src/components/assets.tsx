@@ -168,6 +168,7 @@ export function AssetsScreen() {
           </button>
         </div>
       ) : null}
+      <div className="page-spread">
       {groups.map((g) => {
         const rows = accountsInGroup(visible, g.id);
         const depositRows = g.id === "cash" && !kid ? outsideDeposits : [];
@@ -207,7 +208,7 @@ export function AssetsScreen() {
         );
       })}
       {hiddenRows.length ? (
-        <div className="mb-4">
+        <div className="page-spread-span mb-4">
           <button
             type="button"
             className="tr-press flex w-full items-center justify-between px-5 pb-2 pt-1 text-left"
@@ -228,6 +229,7 @@ export function AssetsScreen() {
           </div>
         </div>
       ) : null}
+      </div>
       {viewingId && !editingId ? (
         <AccountDetail
           account={accounts.find((a) => a.id === viewingId) ?? null}
