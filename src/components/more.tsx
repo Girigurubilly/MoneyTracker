@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, BookOpen, CalendarClock, Check, FolderTree, Globe, Home, Palette, PiggyBank, Plane, Settings2, ShoppingBag, SlidersHorizontal, TrendingUp, Undo2, Wallet } from "lucide-react";
+import { Archive, ArrowUpRight, BookOpen, CalendarClock, Check, FolderTree, Globe, Home, MapPinned, Palette, PiggyBank, Plane, Settings2, ShoppingBag, SlidersHorizontal, TrendingUp, Undo2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { CategoryIcon, IconGrid } from "@/components/category-icon";
@@ -39,6 +39,7 @@ import { useT, useUi } from "@/store/ui";
 import { ACCESS_MODES, DEPTH_IDS, FONT_IDS, FONT_SIZE_IDS, FONT_STACKS, GLOW_IDS, MOTION_IDS, RADIUS_IDS, THEME_IDS, THEME_PRESETS, normalizeHex, type DepthId, type FontId, type FontSizeId, type GlowId, type MotionId, type RadiusId, type ThemeId } from "@/lib/theme";
 import { persistPwaIcon, readSavedPwaIcon, resizeImageFile, resizeWallpaperFile } from "@/lib/pwa-icon";
 import { assetUrl } from "@/lib/base";
+import { PLANNER_URL } from "@/lib/trip-link";
 import { cn } from "@/lib/utils";
 
 function driveWhen(iso: string, locale: string): string {
@@ -82,6 +83,25 @@ export function MoreScreen() {
             <Row icon={<Home className="size-4" />} title={t.reports.living} to="/reports/living" chevron />
             <Hairline />
             <Row icon={<Plane className="size-4" />} title={t.reports.travel} to="/reports/travel" chevron />
+            <Hairline />
+            <a
+              href={PLANNER_URL}
+              target="trip-planner"
+              rel="noopener noreferrer"
+              aria-label={t.more.tripPlannerAria}
+              title={t.today.plannerLeave}
+              className="block"
+            >
+              <div className="flex items-center gap-3 px-4 py-3.5">
+                <span className="text-accent">
+                  <MapPinned className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm">{t.more.tripPlanner}</span>
+                </span>
+                <ArrowUpRight className="size-4 text-faint" />
+              </div>
+            </a>
             <Hairline />
             <Row icon={<Globe className="size-4" />} title={t.more.fx} to="/more/fx" chevron />
           </Group>
