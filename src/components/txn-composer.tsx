@@ -4,16 +4,62 @@ import { AmountKeypad } from "@/components/amount-keypad";
 import { AccountSelect } from "@/components/account-select";
 import { WhenPicker } from "@/components/when-picker";
 import { Overlay } from "@/components/shared";
-import { clockNow, formatTypingAmount, money, shortDate, whenStamp } from "@/lib/format";
+import { clockNow, dateRangeLabel, formatTypingAmount, money, shortDate, todayISO, whenStamp } from "@/lib/format";
 import { pickName } from "@/lib/i18n";
 import { parseMoneyExpr } from "@/lib/money-expr";
 import { accountBalanceAsOf, isDebtAccount } from "@/lib/calc/ledger";
-import type { Account, Currency } from "@/lib/types";
+import { groupTripsForPicker, tripPhase } from "@/lib/calc/trips";
+import type { Account, Currency, Trip } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
 import { useT, useUi } from "@/store/ui";
 
 export type AmountField = "amount" | "dest" | "principal" | "interest";
+
+export function TripSelect({
+  trips,
+  value,
+  onChange,
+  className,
+  emptyLabel,
+}: {
+  trips: Trip[];
+  value: string;
+  onChange: (id: string) => void;
+  className?: string;
+  emptyLabel?: string;
+}) {
+  const t = useT();
+  const locale = useUi((s) => s.locale);
+  const today = todayISO();
+  const groups = groupTripsForPicker(trips, today, value);
+  const blocks = [
+    { key: "on" as const, title: t.reports.onTrip, rows: groups.on },
+    { key: "upcoming" as const, title: t.reports.tripUpcoming, rows: groups.upcoming },
+    { key: "past" as const, title: t.reports.pastTrips, rows: groups.past },
+  ];
+  function label(trip: Trip) {
+    const phase = tripPhase(trip, today);
+    const status = phase === "on" ? t.reports.onTrip : phase === "upcoming" ? t.reports.tripUpcoming : t.reports.tripEnded;
+    return `${pickName(locale, trip.name, trip.nameZh)} · ${dateRangeLabel(trip.start, trip.end, locale)} · ${status}`;
+  }
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={className}>
+      <option value="">{emptyLabel ?? t.reports.noneTrip}</option>
+      {blocks.map((block) =>
+        block.rows.length ? (
+          <optgroup key={block.key} label={block.title}>
+            {block.rows.map((trip) => (
+              <option key={trip.id} value={trip.id}>
+                {label(trip)}
+              </option>
+            ))}
+          </optgroup>
+        ) : null,
+      )}
+    </select>
+  );
+}
 
 export function ComposerHeader({
   onClose,
@@ -336,7 +382,7 @@ export function ExtraIconBar({
   onNoteChange,
   noteSuggestions,
   tripValue,
-  tripOptions,
+  trips,
   onTripChange,
 }: {
   extra?: ExtraPanel;
@@ -357,10 +403,11 @@ export function ExtraIconBar({
   onNoteChange?: (v: string) => void;
   noteSuggestions?: string[];
   tripValue?: string;
-  tripOptions?: { id: string; label: string }[];
+  trips?: Trip[];
   onTripChange?: (id: string) => void;
 }) {
   const t = useT();
+  const locale = useUi((s) => s.locale);
   function toggle(id: Exclude<ExtraPanel, null>) {
     if (id === "housing") {
       onHousing?.();
@@ -390,7 +437,10 @@ export function ExtraIconBar({
         {showTrip ? (
           <IconBtn
             active={tripOn || extra === "trip"}
-            label={tripOptions?.find((o) => o.id === tripValue)?.label.split(" · ")[0] || t.add.trip}
+            label={(() => {
+              const chosen = trips?.find((trip) => trip.id === tripValue);
+              return chosen ? pickName(locale, chosen.name, chosen.nameZh) : t.add.trip;
+            })()}
             onClick={() => toggle("trip")}
           >
             <Plane className="size-5" />
@@ -438,14 +488,7 @@ export function ExtraIconBar({
       {extra === "trip" && onTripChange ? (
         <div className="px-4 pb-3">
           <p className="pb-1.5 text-[11px] text-muted">{t.add.tripHint}</p>
-          <select value={tripValue ?? ""} onChange={(e) => onTripChange(e.target.value)} className="h-11 w-full rounded-lg bg-elevated px-3 text-sm">
-            <option value="">{t.reports.noneTrip}</option>
-            {(tripOptions ?? []).map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <TripSelect trips={trips ?? []} value={tripValue ?? ""} onChange={onTripChange} className="h-11 w-full rounded-lg bg-elevated px-3 text-sm" />
         </div>
       ) : null}
       {extra === "housing" || housingOn ? (

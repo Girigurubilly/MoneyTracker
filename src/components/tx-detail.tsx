@@ -14,12 +14,11 @@ import {
   type AmountField,
   type ExtraPanel,
 } from "@/components/txn-composer";
-import { todayISO, clockNow } from "@/lib/format";
+import { clockNow } from "@/lib/format";
 import { pickName } from "@/lib/i18n";
 import { defaultMortgageAccountId } from "@/lib/accounts";
 import { canSplitMortgage, categoryPath, mortgageEntryKind, resolvedDefaultAccountId } from "@/lib/categories";
 import { captureFxToHkd } from "@/lib/calc/fx";
-import { isTripActive } from "@/lib/calc/trips";
 import { applyTxRules, infersAdhoc, infersHousing, splitMortgageAmounts } from "@/lib/tx-rules";
 import { resolveAmountInput } from "@/lib/money-expr";
 import type { Category, Currency, MoneyUnit, Transaction, TxType } from "@/lib/types";
@@ -91,7 +90,6 @@ function TxDetailBody({ tx, onClose }: { tx: Transaction; onClose: () => void })
   const destCcy: Currency = destAcc ? asFiat(destAcc.currency, currency) : currency;
   const autoDest = autoDestAmount(resolveAmountInput(amount), currency, destCcy, rates, tx.fxToHkd);
   const destN = destLocked ? Number(destAmount) || 0 : autoDest;
-  const activeTrips = trips.filter((tr) => isTripActive(tr, todayISO()) || tr.id === tx.tripId);
 
   function chooseAccount(id: string) {
     setAccountId(id);
@@ -431,7 +429,7 @@ function TxDetailBody({ tx, onClose }: { tx: Transaction; onClose: () => void })
           noteValue={payee}
           onNoteChange={setPayee}
           tripValue={tripId}
-          tripOptions={trips.filter((tr) => isTripActive(tr, todayISO())).map((tr) => ({ id: tr.id, label: pickName(locale, tr.name, tr.nameZh) }))}
+          trips={trips}
           onTripChange={setTripId}
         />
         <div className="px-4 pb-2">

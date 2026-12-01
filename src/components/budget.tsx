@@ -19,10 +19,11 @@ import {
   LineRow,
   SelectLine,
   TextLine,
+  TripSelect,
 } from "@/components/txn-composer";
 import { asOfForMonth, adhocTotal, budgetActuals, chargedDayOf, chargedIso, forecastTone, monthlyRegularsNetHkd, regularSettledInMonth, spentInMonth } from "@/lib/calc/budget";
 import { WhenField } from "@/components/when-picker";
-import { effectiveAnnualTravelBudget, travelSpendYtd, isTripActive } from "@/lib/calc/trips";
+import { effectiveAnnualTravelBudget, travelSpendYtd } from "@/lib/calc/trips";
 import { monthKey } from "@/lib/calc/ledger";
 import { MONTH_TOTAL_BUDGET_ID } from "@/lib/types";
 import type { AdhocBudget, Budget, Currency, Recurring, TxType, WishItem } from "@/lib/types";
@@ -1243,16 +1244,12 @@ function AdhocEditorBody({
       />
       <label className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
         <span className="text-sm text-muted">{t.add.trip}</span>
-        <select value={tripId} onChange={(e) => setTripId(e.target.value)} className="h-10 max-w-[14rem] bg-transparent text-right text-sm text-accent outline-none">
-          <option value="">{t.reports.noneTrip}</option>
-          {trips
-            .filter((trip) => isTripActive(trip, today) || trip.id === tripId)
-            .map((trip) => (
-              <option key={trip.id} value={trip.id}>
-                {pickName(locale, trip.name, trip.nameZh)}
-              </option>
-            ))}
-        </select>
+        <TripSelect
+          trips={trips}
+          value={tripId}
+          onChange={setTripId}
+          className="h-10 max-w-[16rem] bg-transparent text-right text-sm text-accent outline-none"
+        />
       </label>
       {!initial && dateIsToday ? (
         <div className="border-b border-line px-4 py-3">

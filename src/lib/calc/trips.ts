@@ -15,6 +15,29 @@ export function isTripActive(t: Trip, today: string): boolean {
   return true;
 }
 
+export type TripPhase = "on" | "upcoming" | "past";
+
+/** On the trip today, not started yet, or already ended. Cancelled trips are past. */
+export function tripPhase(trip: Trip, today: string): TripPhase {
+  if (trip.status === "cancelled" || (trip.end && trip.end < today)) return "past";
+  if (trip.start && trip.start > today) return "upcoming";
+  return "on";
+}
+
+/** Non-cancelled trips, plus the one already chosen, newest start date first inside each phase. */
+export function groupTripsForPicker(trips: Trip[], today: string, selectedId?: string): Record<TripPhase, Trip[]> {
+  const groups: Record<TripPhase, Trip[]> = { on: [], upcoming: [], past: [] };
+  for (const trip of trips) {
+    if (trip.status === "cancelled" && trip.id !== selectedId) continue;
+    groups[tripPhase(trip, today)].push(trip);
+  }
+  const byDate = (a: Trip, b: Trip) => b.start.localeCompare(a.start) || b.end.localeCompare(a.end) || a.name.localeCompare(b.name);
+  groups.on.sort(byDate);
+  groups.upcoming.sort(byDate);
+  groups.past.sort(byDate);
+  return groups;
+}
+
 export function tripMoneySplit(txs: Transaction[], tripId: string, rates: FxRate[], adhoc: AdhocBudget[] = []) {
   let paid = 0;
   let scheduled = 0;

@@ -5,7 +5,8 @@ import { AmountWithHkd, accountFiat } from "@/components/currency-field";
 import { CategoryIcon } from "@/components/category-icon";
 import { CategoryPicker } from "@/components/category-picker";
 import { AccountPicker } from "@/components/account-select";
-import { clockNow, dateRangeLabel, todayISO } from "@/lib/format";
+import { clockNow, todayISO } from "@/lib/format";
+import { TripSelect } from "@/components/txn-composer";
 import { WhenField } from "@/components/when-picker";
 import { categoryPath, resolvedDefaultAccountId } from "@/lib/categories";
 import { pickName } from "@/lib/i18n";
@@ -325,29 +326,12 @@ export function TripProposal() {
         {attached || trips.some((trip) => trip.status !== "cancelled") ? (
           <label className="mt-3 flex items-center justify-between gap-3">
             <span className="text-sm text-muted">{t.add.trip}</span>
-            <select
+            <TripSelect
+              trips={trips}
               value={tripPick ?? attached?.id ?? ""}
-              onChange={(e) => setTripPick(e.target.value)}
+              onChange={setTripPick}
               className="h-10 max-w-[16rem] bg-transparent text-right text-sm font-medium text-accent outline-none"
-            >
-              <option value="">{t.reports.noneTrip}</option>
-              {trips
-                .filter((trip) => trip.status !== "cancelled")
-                .map((trip) => {
-                  const today = todayISO();
-                  const status =
-                    trip.start <= today && today <= trip.end
-                      ? t.reports.onTrip
-                      : trip.end < today
-                        ? t.reports.tripEnded
-                        : t.reports.tripUpcoming;
-                  return (
-                    <option key={trip.id} value={trip.id}>
-                      {pickName(locale, trip.name, trip.nameZh)} · {dateRangeLabel(trip.start, trip.end, locale)} · {status}
-                    </option>
-                  );
-                })}
-            </select>
+            />
           </label>
         ) : null}
         <div className="mt-3 space-y-3">

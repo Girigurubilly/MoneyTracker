@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Overlay } from "@/components/shared";
-import { dateRangeLabel, money, todayISO } from "@/lib/format";
+import { TripSelect } from "@/components/txn-composer";
+import { money } from "@/lib/format";
 import { toHkd } from "@/lib/calc/fx";
-import { pickName } from "@/lib/i18n";
 import {
   MONEY_CHANNEL,
   carriedTrip,
@@ -16,7 +16,7 @@ import {
 import type { Trip } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
-import { useT, useUi } from "@/store/ui";
+import { useT } from "@/store/ui";
 
 const KINDS = ["hotel", "ride", "meal", "sight", "other"] as const;
 
@@ -26,7 +26,6 @@ export function TripEstimateSheet() {
   const trips = useApp((s) => s.trips);
   const rates = useApp((s) => s.fxRates);
   const updateTrip = useApp((s) => s.updateTrip);
-  const locale = useUi((s) => s.locale);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -97,7 +96,6 @@ export function TripEstimateSheet() {
   if (!estimate || !sum) return null;
   const budget = trip?.cashBudget || 0;
   const diff = budget - sum.total;
-  const today = todayISO();
 
   return (
     <Overlay open={Boolean(estimate)} onClose={close} title={t.reports.estimateTitle}>
@@ -117,22 +115,13 @@ export function TripEstimateSheet() {
           <>
             <label className="mt-3 flex items-center justify-between gap-3">
               <span className="text-sm text-muted">{t.add.trip}</span>
-              <select
+              <TripSelect
+                trips={alive}
                 value={trip?.id ?? ""}
-                onChange={(e) => setPick(e.target.value)}
+                onChange={setPick}
+                emptyLabel={t.reports.estimateNoTrip}
                 className="h-10 max-w-[16rem] bg-transparent text-right text-sm font-medium text-accent outline-none"
-              >
-                <option value="">{t.reports.estimateNoTrip}</option>
-                {alive.map((row) => {
-                  const status =
-                    row.start <= today && today <= row.end ? t.reports.onTrip : row.end < today ? t.reports.tripEnded : t.reports.tripUpcoming;
-                  return (
-                    <option key={row.id} value={row.id}>
-                      {pickName(locale, row.name, row.nameZh)} · {dateRangeLabel(row.start, row.end, locale)} · {status}
-                    </option>
-                  );
-                })}
-              </select>
+              />
             </label>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
