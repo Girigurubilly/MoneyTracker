@@ -21,6 +21,8 @@ import {
   TextLine,
 } from "@/components/txn-composer";
 import { asOfForMonth, adhocTotal, budgetActuals, chargedDayOf, chargedIso, forecastTone, monthlyRegularsNetHkd, regularSettledInMonth, spentInMonth } from "@/lib/calc/budget";
+import { renderBudgetExtract } from "@/lib/calc/budget-extract";
+import { ReportAiSheet } from "@/components/report-ai-sheet";
 import { WhenField } from "@/components/when-picker";
 import { effectiveAnnualTravelBudget, travelSpendYtd, isTripActive } from "@/lib/calc/trips";
 import { monthKey } from "@/lib/calc/ledger";
@@ -85,6 +87,7 @@ export function BudgetScreen() {
   const [catOpen, setCatOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const [extractOpen, setExtractOpen] = useState(false);
 
   function openCap() {
     setCapDraft(String(monthCap || ""));
@@ -203,6 +206,30 @@ export function BudgetScreen() {
           </div>
         ) : null}
       </section>
+
+      <button type="button" className="tr-press mx-4 mt-3 flex h-11 w-[calc(100%-2rem)] items-center justify-center rounded-xl bg-elevated text-sm font-medium" onClick={() => setExtractOpen(true)}>
+        {t.budget.extractFigures}
+      </button>
+      {extractOpen ? (
+        <ReportAiSheet
+          title={t.budget.extractFigures}
+          hint={t.budget.extractHint}
+          filename={`hk-life-budget-${month}.md`}
+          markdown={renderBudgetExtract({
+            asOf,
+            month,
+            cap: monthCap,
+            posted: monthSpent,
+            mode: targetMode,
+            locale,
+            recurring,
+            adhoc: adhocRows,
+            txs,
+            rates,
+          })}
+          onClose={() => setExtractOpen(false)}
+        />
+      ) : null}
 
       <div>
       {/* Scheduled one-offs this month come first */}
