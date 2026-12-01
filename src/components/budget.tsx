@@ -6,7 +6,7 @@ import { InfoButton, Overlay, ScreenHeader } from "@/components/shared";
 import { CategoryPicker, TypeSwitch } from "@/components/category-picker";
 import { CategoryIcon } from "@/components/category-icon";
 import { AmountWithHkd, accountFiat, asFiat, autoDestAmount } from "@/components/currency-field";
-import { money, pct, todayISO, clockNow } from "@/lib/format";
+import { money, monthTitle, pct, todayISO, clockNow } from "@/lib/format";
 import { pickName } from "@/lib/i18n";
 import { travelThemedIds, isTravelAdhoc } from "@/lib/categories";
 import { resolveAmountInput } from "@/lib/money-expr";
@@ -504,9 +504,15 @@ function CategoryBudgetForm({ initial, month, onDone }: { initial: Budget | null
   const cat = categories.find((c) => c.id === catId);
   const hasSubs = cat ? categories.some((c) => c.parentId === cat.id && c.id !== cat.id) : false;
   const thisMonth = cat ? spentInMonth(txs, month, rates, { categoryId: cat.id, categories }) : 0;
-  const avg3 = cat
-    ? [1, 2, 3].reduce((s, n) => s + spentInMonth(txs, shiftMonth(month, -n), rates, { categoryId: cat.id, categories }), 0) / 3
-    : 0;
+  const prior = [3, 2, 1].map((n) => {
+    const key = shiftMonth(month, -n);
+    return {
+      key,
+      spent: cat ? spentInMonth(txs, key, rates, { categoryId: cat.id, categories }) : 0,
+    };
+  });
+  const avg3 = prior.reduce((sum, row) => sum + row.spent, 0) / 3;
+  const suggested = avg3 > 0 ? String(Math.ceil(avg3 / 10) * 10) : "";
   const capN = resolveAmountInput(amt);
 
   async function save() {
@@ -545,6 +551,10 @@ function CategoryBudgetForm({ initial, month, onDone }: { initial: Budget | null
             return;
           }
           setCatId(c.id);
+          if (!(resolveAmountInput(amt) > 0)) {
+            const avg = [1, 2, 3].reduce((sum, n) => sum + spentInMonth(txs, shiftMonth(month, -n), rates, { categoryId: c.id, categories }), 0) / 3;
+            if (avg > 0) setAmt(String(Math.ceil(avg / 10) * 10));
+          }
           setPickCat(false);
         }}
       />
@@ -594,16 +604,18 @@ function CategoryBudgetForm({ initial, month, onDone }: { initial: Budget | null
             <span className="text-muted">{t.budget.spentThisMonth}</span>
             <span className="tabular-nums">{money(thisMonth, "HKD")}</span>
           </div>
-          <div className="flex items-center justify-between gap-3">
+          {prior.map((row) => (
+            <div key={row.key} className="flex items-baseline justify-between gap-3">
+              <span className="text-muted">{monthTitle(`${row.key}-01`, locale)}</span>
+              <span className="tabular-nums">{money(row.spent, "HKD")}</span>
+            </div>
+          ))}
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
             <span className="text-muted">{t.budget.avg3m}</span>
             <span className="flex items-center gap-2">
               <span className="tabular-nums">{money(avg3, "HKD")}</span>
-              {avg3 > 0 ? (
-                <button
-                  type="button"
-                  className="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-xs font-medium text-accent"
-                  onClick={() => setAmt(String(Math.round(avg3)))}
-                >
+              {suggested ? (
+                <button type="button" className="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-xs font-medium text-accent" onClick={() => setAmt(suggested)}>
                   {t.budget.useThis}
                 </button>
               ) : null}
