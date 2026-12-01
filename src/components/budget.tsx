@@ -809,6 +809,7 @@ function AdhocBlock({
   const delAdhoc = useApp((s) => s.deleteAdhocBudget);
   const addWish = useApp((s) => s.addWishItem);
   const categories = useApp((s) => s.categories);
+  const trips = useApp((s) => s.trips);
   const today = todayISO();
   const [posting, setPosting] = useState<AdhocBudget | null>(null);
   const rows = useApp((s) => s.adhocBudgets)
@@ -817,11 +818,13 @@ function AdhocBlock({
   const lump = adhocTotal(rows, month, rates);
   const otherRows = rows.filter((a) => !isTravelAdhoc(a, categories));
   const travelRows = rows.filter((a) => isTravelAdhoc(a, categories));
+  const duringTrip = trips.some((t) => t.status !== "cancelled" && t.start <= today && today <= t.end);
+  const [travelOverride, setTravelOverride] = useState<boolean | null>(null);
+  const travelOpen = travelOverride ?? duringTrip;
   const groups = [
-    otherRows.length ? { key: "other", title: t.budget.adhocGroupOther, rows: otherRows } : null,
-    travelRows.length ? { key: "travel", title: t.budget.adhocGroupTravel, rows: travelRows } : null,
+    otherRows.length ? { key: "other" as const, title: t.budget.adhocGroupOther, rows: otherRows } : null,
+    travelRows.length ? { key: "travel" as const, title: t.budget.adhocGroupTravel, rows: travelRows } : null,
   ].filter((g) => g != null);
-  const showHeads = groups.length > 1;
   return (
     <div>
       <SectionHead
@@ -854,9 +857,29 @@ function AdhocBlock({
         </div>
       ) : (
         <div>
-          {groups.map((g, index) => (
+          {groups.map((g, index) => {
+            const open = g.key === "travel" ? travelOpen : true;
+            const subtotal = adhocTotal(g.rows, month, rates);
+            return (
             <div key={g.key} className={index > 0 ? "mt-3" : ""}>
-              {showHeads ? <h3 className="px-5 pb-1 text-xs font-medium text-muted">{g.title}</h3> : null}
+              {g.key === "travel" ? (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setTravelOverride(!open)}
+                  className="flex min-h-11 w-full items-center gap-2 px-5 text-left"
+                >
+                  <ChevronDown className={cn("size-4 shrink-0 text-faint motion-safe:transition-transform motion-safe:duration-200", !open && "-rotate-90")} />
+                  <span className="text-xs font-medium text-muted">{g.title}</span>
+                  <span className="text-xs font-semibold tabular-nums text-expense">{money(-subtotal, "HKD", { sign: true })}</span>
+                </button>
+              ) : (
+                <div className="flex min-h-11 items-center gap-2 px-5">
+                  <span className="text-xs font-medium text-muted">{g.title}</span>
+                  <span className="text-xs font-semibold tabular-nums text-expense">{money(-subtotal, "HKD", { sign: true })}</span>
+                </div>
+              )}
+              {open ? (
               <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
                 {g.rows.map((a) => {
                   const paid = Boolean(a.paidOn);
@@ -894,6 +917,7 @@ function AdhocBlock({
                           >
                             {t.budget.postAdhocShort}
                           </button>
+                          {g.key === "travel" ? null : (
                           <button
                             type="button"
                             className="inline-flex h-11 items-center rounded-full bg-background px-4 text-xs font-medium"
@@ -905,14 +929,17 @@ function AdhocBlock({
                           >
                             {t.budget.toWishlistShort}
                           </button>
+                          )}
                         </div>
                       )}
                     </div>
                   );
                 })}
               </div>
+              ) : null}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
       <PostAdhocSheet item={posting} onClose={() => setPosting(null)} />
