@@ -902,17 +902,17 @@ function AdhocBlock({
                         <ChevronRight className="mt-0.5 size-4 shrink-0 text-faint" />
                       </button>
                       {paid ? (
-                        <span className="mt-2 inline-flex rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-income">{t.budget.charged}</span>
+                        <span className="mt-2 inline-flex h-8 items-center rounded-full bg-success-soft px-3 text-xs font-medium text-income">{t.budget.charged}</span>
                       ) : (
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           {dueUnpaid ? (
-                            <span className="inline-flex rounded-full bg-watch-soft px-2 py-1 text-xs font-medium text-watch">{t.budget.awaitingPost}</span>
+                            <span className="inline-flex h-8 items-center rounded-full bg-watch-soft px-3 text-xs font-medium text-watch">{t.budget.awaitingPost}</span>
                           ) : upcoming ? (
-                            <span className="inline-flex rounded-full bg-accent-soft px-2 py-1 text-xs font-medium text-accent">{t.budget.upcomingStatus}</span>
+                            <span className="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-xs font-medium text-accent">{t.budget.upcomingStatus}</span>
                           ) : null}
                           <button
                             type="button"
-                            className="inline-flex h-11 items-center rounded-full bg-accent-soft px-4 text-xs font-medium text-accent"
+                            className="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-xs font-medium text-accent"
                             onClick={() => setPosting(a)}
                           >
                             {t.budget.postAdhocShort}
@@ -920,7 +920,7 @@ function AdhocBlock({
                           {g.key === "travel" ? null : (
                           <button
                             type="button"
-                            className="inline-flex h-11 items-center rounded-full bg-background px-4 text-xs font-medium"
+                            className="inline-flex h-8 items-center rounded-full bg-background px-3 text-xs font-medium"
                             onClick={async () => {
                               await addWish(wishFromAdhoc(a, locale));
                               await delAdhoc(a.id);
