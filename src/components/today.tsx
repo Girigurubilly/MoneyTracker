@@ -230,6 +230,7 @@ function TodayBody({ covering }: { covering: Trip[] }) {
   for (const row of schedule) plannedDays.add(row.iso);
   const weekdays = weekdayLabels(locale, firstDay);
   const [showSummary, setShowSummary] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
 
   return (
     <div className="today-spread pb-10">
@@ -383,14 +384,26 @@ function TodayBody({ covering }: { covering: Trip[] }) {
 
       {schedule.length ? (
         <>
-          <SectionLabel>{t.today.monthPlanned}</SectionLabel>
-          <Hairline />
-          {schedule.map((row, i) => (
-            <div key={row.id}>
-              {i > 0 ? <Hairline /> : null}
-              <ScheduleRow row={row} onTx={setTx} />
-            </div>
-          ))}
+          <button
+            type="button"
+            aria-expanded={scheduleOpen}
+            onClick={() => setScheduleOpen((v) => !v)}
+            className="flex min-h-11 w-full items-center gap-2 px-5 pt-5 text-left"
+          >
+            <ChevronDown className={cn("size-4 shrink-0 text-faint motion-safe:transition-transform motion-safe:duration-200", !scheduleOpen && "-rotate-90")} />
+            <span className="text-sm font-medium text-muted">{t.today.monthPlanned}</span>
+          </button>
+          {scheduleOpen ? (
+            <>
+              <Hairline />
+              {schedule.map((row, i) => (
+                <div key={row.id}>
+                  {i > 0 ? <Hairline /> : null}
+                  <ScheduleRow row={row} onTx={setTx} />
+                </div>
+              ))}
+            </>
+          ) : null}
         </>
       ) : null}
       </div>
