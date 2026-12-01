@@ -597,43 +597,47 @@ function CategoryBudgetForm({ initial, month, onDone }: { initial: Budget | null
         <ChevronRight className="size-4 shrink-0 text-faint" />
       </button>
       {hasSubs ? <p className="px-4 pt-2 text-[11px] leading-4 text-faint">{t.budget.includesSubs}</p> : null}
-      <LineRow label={t.budget.monthlyCap} amount={amt} currency="HKD" active onFocusAmount={() => undefined} />
-      {cat ? (
-        <div className="mx-4 mt-3 space-y-2 rounded-xl bg-elevated px-4 py-3 text-sm">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="text-muted">{t.budget.spentThisMonth}</span>
-            <span className="tabular-nums">{money(thisMonth, "HKD")}</span>
-          </div>
-          {prior.map((row) => (
-            <div key={row.key} className="flex items-baseline justify-between gap-3">
-              <span className="text-muted">{monthTitle(`${row.key}-01`, locale)}</span>
-              <span className="tabular-nums">{money(row.spent, "HKD")}</span>
+      <div className="mx-4 mt-3 space-y-2 rounded-xl bg-elevated px-4 py-3 text-sm">
+        {cat ? (
+          <>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-muted">{t.budget.spentThisMonth}</span>
+              <span className="tabular-nums">{money(thisMonth, "HKD")}</span>
             </div>
-          ))}
-          <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
-            <span className="text-muted">{t.budget.avg3m}</span>
-            <span className="flex items-center gap-2">
-              <span className="tabular-nums">{money(avg3, "HKD")}</span>
-              {suggested ? (
-                <button type="button" className="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-xs font-medium text-accent" onClick={() => setAmt(suggested)}>
-                  {t.budget.useThis}
-                </button>
-              ) : null}
-            </span>
-          </div>
-          {capN > 0 ? (
-            <div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-ring-track">
-                <div
-                  className={cn("h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300", toneBg(forecastTone(thisMonth / capN)))}
-                  style={{ width: `${Math.min(100, (thisMonth / capN) * 100)}%` }}
-                />
+            {prior.map((row) => (
+              <div key={row.key} className="flex items-baseline justify-between gap-3">
+                <span className="text-muted">{monthTitle(`${row.key}-01`, locale)}</span>
+                <span className="tabular-nums">{money(row.spent, "HKD")}</span>
               </div>
-              <div className="mt-1 text-right text-xs tabular-nums text-muted">{pct(thisMonth / capN)}</div>
+            ))}
+            <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
+              <span className="text-muted">{t.budget.avg3m}</span>
+              <span className="flex items-center gap-2">
+                <span className="tabular-nums">{money(avg3, "HKD")}</span>
+                {suggested ? (
+                  <button type="button" className="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-xs font-medium text-accent" onClick={() => setAmt(suggested)}>
+                    {t.budget.useThis}
+                  </button>
+                ) : null}
+              </span>
             </div>
-          ) : null}
-        </div>
-      ) : null}
+            {capN > 0 ? (
+              <div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-ring-track">
+                  <div
+                    className={cn("h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300", toneBg(forecastTone(thisMonth / capN)))}
+                    style={{ width: `${Math.min(100, (thisMonth / capN) * 100)}%` }}
+                  />
+                </div>
+                <div className="mt-1 text-right text-xs tabular-nums text-muted">{pct(thisMonth / capN)}</div>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-sm leading-5 text-muted">{t.budget.avg3mNeedCategory}</p>
+        )}
+      </div>
+      <LineRow label={t.budget.monthlyCap} amount={amt} currency="HKD" active onFocusAmount={() => undefined} />
       {initial && initial.id !== MONTH_TOTAL_BUDGET_ID ? (
         <button
           type="button"
