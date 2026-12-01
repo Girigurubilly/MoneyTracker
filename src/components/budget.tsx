@@ -337,7 +337,7 @@ export function BudgetScreen() {
           setCatOpen(false);
           setEditingBudget(null);
         }}
-        title={editingBudget ? t.budget.editCategoryBudget : t.budget.addCategoryBudget}
+        variant="page"
       >
         {catOpen ? (
           <CategoryBudgetForm
@@ -499,15 +499,8 @@ function CategoryBudgetForm({ initial, month, onDone }: { initial: Budget | null
   const deleteBudget = useApp((s) => s.deleteBudget);
   const [catId, setCatId] = useState(initial?.categoryId ?? "");
   const [amt, setAmt] = useState(initial?.monthly ? String(initial.monthly) : "");
+  const [pickCat, setPickCat] = useState(false);
   const taken = new Set(budgets.filter((b) => b.categoryId && b.id !== initial?.id).map((b) => b.categoryId as string));
-  const expenseCats = categories.filter((c) => c.kind === "expense");
-  const parents = expenseCats.filter((c) => !c.parentId || c.parentId === c.id || !expenseCats.some((p) => p.id === c.parentId));
-  const options = parents.flatMap((p) => [
-    { c: p, label: pickName(locale, p.name, p.nameZh) },
-    ...expenseCats
-      .filter((c) => c.parentId === p.id && c.id !== p.id)
-      .map((c) => ({ c, label: `${pickName(locale, p.name, p.nameZh)} › ${pickName(locale, c.name, c.nameZh)}` })),
-  ]);
   const cat = categories.find((c) => c.id === catId);
   const hasSubs = cat ? categories.some((c) => c.parentId === cat.id && c.id !== cat.id) : false;
   const thisMonth = cat ? spentInMonth(txs, month, rates, { categoryId: cat.id, categories }) : 0;
@@ -538,59 +531,78 @@ function CategoryBudgetForm({ initial, month, onDone }: { initial: Budget | null
     onDone();
   }
 
+  if (pickCat) {
+    return (
+      <CategoryPicker
+        categories={categories}
+        kind="expense"
+        selectedId={catId || undefined}
+        onClose={() => setPickCat(false)}
+        onSelect={(c) => {
+          if (!c) return;
+          if (taken.has(c.id)) {
+            toast(t.budget.alreadySet);
+            return;
+          }
+          setCatId(c.id);
+          setPickCat(false);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="px-5 pb-8">
-      <label className="block text-xs font-medium text-muted" htmlFor="cb-cat">
-        {t.budget.categoryLabel}
-      </label>
-      <div className="mt-1 flex h-12 items-center gap-2 rounded-lg bg-elevated px-3">
-        {cat ? <CategoryIcon name={cat.icon} /> : null}
-        <select
-          id="cb-cat"
-          value={catId}
-          onChange={(e) => setCatId(e.target.value)}
-          className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none"
-        >
-          <option value="">{t.add.pickCategory}</option>
-          {options.map(({ c, label }) => (
-            <option key={c.id} value={c.id} disabled={taken.has(c.id)}>
-              {taken.has(c.id) ? `${label} · ${t.budget.alreadySet}` : label}
-            </option>
-          ))}
-        </select>
-      </div>
-      {hasSubs ? <p className="mt-1 text-[11px] leading-4 text-faint">{t.budget.includesSubs}</p> : null}
-
-      <label className="mt-4 block text-xs font-medium text-muted" htmlFor="cb-amt">
-        {t.budget.monthlyCap}
-      </label>
-      <div className="mt-1 flex h-12 items-center gap-2 rounded-lg bg-elevated px-3">
-        <span className="text-sm text-muted">HK$</span>
-        <input
-          id="cb-amt"
-          inputMode="decimal"
-          value={amt}
-          onChange={(e) => setAmt(e.target.value)}
-          className="h-full min-w-0 flex-1 bg-transparent text-lg font-semibold tabular-nums outline-none"
-          placeholder="0"
+    <ComposerShell
+      header={
+        <ComposerHeader
+          onClose={onDone}
+          onSave={() => void save()}
+          title={initial ? t.budget.editCategoryBudget : t.budget.addCategoryBudget}
         />
-      </div>
-
+      }
+      keypad={
+        <ActiveKeypad
+          field="amount"
+          amount={amt}
+          dest=""
+          principal=""
+          interest=""
+          setAmount={setAmt}
+          setDest={() => undefined}
+          setPrincipal={() => undefined}
+          setInterest={() => undefined}
+          currency="HKD"
+        />
+      }
+    >
+      <button type="button" className="flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left" onClick={() => setPickCat(true)}>
+        {cat ? (
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-elevated">
+            <CategoryIcon name={cat.icon} />
+          </span>
+        ) : null}
+        <span className={cn("min-w-0 flex-1 text-sm", cat ? "text-foreground" : "text-muted")}>
+          {cat ? categoryPath(cat, categories, locale) : t.add.pickCategory}
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-faint" />
+      </button>
+      {hasSubs ? <p className="px-4 pt-2 text-[11px] leading-4 text-faint">{t.budget.includesSubs}</p> : null}
+      <LineRow label={t.budget.monthlyCap} amount={amt} currency="HKD" active onFocusAmount={() => undefined} />
       {cat ? (
-        <div className="rt-enter mt-3 space-y-1.5 rounded-xl px-3 py-3 text-xs text-muted ring-1 ring-line">
+        <div className="mx-4 mt-3 space-y-2 rounded-xl bg-elevated px-4 py-3 text-sm">
           <div className="flex items-baseline justify-between gap-3">
-            <span>{t.budget.spentThisMonth}</span>
-            <span className="tabular-nums text-foreground">{money(thisMonth, "HKD")}</span>
+            <span className="text-muted">{t.budget.spentThisMonth}</span>
+            <span className="tabular-nums">{money(thisMonth, "HKD")}</span>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span>{t.budget.avg3m}</span>
+            <span className="text-muted">{t.budget.avg3m}</span>
             <span className="flex items-center gap-2">
-              <span className="tabular-nums text-foreground">{money(avg3, "HKD")}</span>
+              <span className="tabular-nums">{money(avg3, "HKD")}</span>
               {avg3 > 0 ? (
                 <button
                   type="button"
-                  className="min-h-8 rounded-full bg-accent-soft px-2.5 text-[11px] font-medium text-accent"
-                  onClick={() => setAmt(String(Math.ceil(avg3 / 10) * 10))}
+                  className="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-xs font-medium text-accent"
+                  onClick={() => setAmt(String(Math.round(avg3)))}
                 >
                   {t.budget.useThis}
                 </button>
@@ -598,26 +610,22 @@ function CategoryBudgetForm({ initial, month, onDone }: { initial: Budget | null
             </span>
           </div>
           {capN > 0 ? (
-            <div className="pt-1">
+            <div>
               <div className="h-1.5 overflow-hidden rounded-full bg-ring-track">
                 <div
                   className={cn("h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300", toneBg(forecastTone(thisMonth / capN)))}
                   style={{ width: `${Math.min(100, (thisMonth / capN) * 100)}%` }}
                 />
               </div>
-              <div className="mt-1 text-right tabular-nums">{pct(thisMonth / capN)}</div>
+              <div className="mt-1 text-right text-xs tabular-nums text-muted">{pct(thisMonth / capN)}</div>
             </div>
           ) : null}
         </div>
       ) : null}
-
-      <button type="button" className="mt-4 h-12 w-full rounded-xl bg-accent font-semibold text-on-accent" onClick={() => void save()}>
-        {t.add.save}
-      </button>
       {initial && initial.id !== MONTH_TOTAL_BUDGET_ID ? (
         <button
           type="button"
-          className="mt-2 h-12 w-full text-sm text-expense"
+          className="px-4 py-3 text-sm text-expense"
           onClick={async () => {
             await deleteBudget(initial.id);
             toast(t.tx.deleted);
@@ -627,7 +635,7 @@ function CategoryBudgetForm({ initial, month, onDone }: { initial: Budget | null
           {t.tx.delete}
         </button>
       ) : null}
-    </div>
+    </ComposerShell>
   );
 }
 
