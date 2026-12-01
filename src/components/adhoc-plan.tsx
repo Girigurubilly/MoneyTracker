@@ -8,7 +8,7 @@ import { ReportAiButton, ReportAiSheet } from "@/components/report-ai-sheet";
 import { renderAdhocBriefMarkdown } from "@/lib/calc/adhoc-brief";
 import { adhocSettled } from "@/lib/calc/budget";
 import { toHkd } from "@/lib/calc/fx";
-import { categoryPath } from "@/lib/categories";
+import { categoryPath, isTravelAdhoc } from "@/lib/categories";
 import { money, todayISO } from "@/lib/format";
 import { pickName } from "@/lib/i18n";
 import type { AdhocBudget, FxRate, WishItem } from "@/lib/types";
@@ -257,55 +257,77 @@ function MonthRows({
   const txs = useApp((s) => s.transactions);
   if (!rows.length) return <p className="px-5 py-2 text-sm text-muted">{empty}</p>;
   const total = rows.reduce((sum, a) => sum + Math.abs(toHkd(a.amount, a.currency, rates)), 0);
+  const otherRows = rows.filter((a) => !isTravelAdhoc(a, categories));
+  const travelRows = rows.filter((a) => isTravelAdhoc(a, categories));
+  const groups = [
+    otherRows.length ? { key: "other", title: t.budget.adhocGroupOther, rows: otherRows } : null,
+    travelRows.length ? { key: "travel", title: t.budget.adhocGroupTravel, rows: travelRows } : null,
+  ].filter((g) => g != null);
+  const showHeads = groups.length > 1;
   return (
-    <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
-      {rows.map((a) => {
-        const paid = adhocSettled(a, txs, a.month || a.date.slice(0, 7));
-        const upcoming = !paid && a.date > today;
-        return (
-          <div key={a.id} className="border-t border-line px-4 py-3 first:border-0">
-            <div className="flex items-start gap-2">
-              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onEdit(a)}>
-                <div className="break-words text-sm font-medium">{pickName(locale, a.label, a.labelZh)}</div>
-                <div className="mt-0.5 break-words text-xs text-muted">
-                  {paid ? `${a.paidOn ?? a.date} · ${t.budget.paidToday}` : a.date}
-                  {(() => {
-                    const cat = categories.find((c) => c.id === a.categoryId);
-                    const acc = accounts.find((x) => x.id === a.accountId);
-                    const bits = [
-                      cat ? categoryPath(cat, categories, locale) : "",
-                      acc ? pickName(locale, acc.name, acc.nameZh) : "",
-                    ].filter(Boolean);
-                    return bits.length ? ` · ${bits.join(" · ")}` : "";
-                  })()}
+    <div>
+      {groups.map((g, index) => (
+        <div key={g.key} className={index > 0 ? "mt-3" : ""}>
+          {showHeads ? <h3 className="px-5 pb-1 text-xs font-medium text-muted">{g.title}</h3> : null}
+          <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
+            {g.rows.map((a) => {
+              const paid = adhocSettled(a, txs, a.month || a.date.slice(0, 7));
+              const upcoming = !paid && a.date > today;
+              return (
+                <div key={a.id} className="border-t border-line px-4 py-3 first:border-0">
+                  <div className="flex items-start gap-2">
+                    <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onEdit(a)}>
+                      <div className="break-words text-sm font-medium">{pickName(locale, a.label, a.labelZh)}</div>
+                      <div className="mt-0.5 break-words text-xs text-muted">
+                        {paid ? `${a.paidOn ?? a.date} · ${t.budget.paidToday}` : a.date}
+                        {(() => {
+                          const cat = categories.find((c) => c.id === a.categoryId);
+                          const acc = accounts.find((x) => x.id === a.accountId);
+                          const bits = [
+                            cat ? categoryPath(cat, categories, locale) : "",
+                            acc ? pickName(locale, acc.name, acc.nameZh) : "",
+                          ].filter(Boolean);
+                          return bits.length ? ` · ${bits.join(" · ")}` : "";
+                        })()}
+                      </div>
+                    </button>
+                    <AmountWithHkd amount={-a.amount} currency={a.currency} rates={rates} sign className="shrink-0 text-sm font-semibold text-expense" />
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {upcoming ? (
+                      <button type="button" className="h-8 shrink-0 rounded-full bg-accent-soft px-3 text-xs font-medium text-accent" onClick={() => onPost(a)}>
+                        {t.budget.postAdhoc}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-income">{paid ? t.budget.paidToday : t.budget.charged}</span>
+                    )}
+                    {upcoming ? (
+                      <button type="button" className="h-8 shrink-0 rounded-full bg-elevated px-3 text-xs font-medium" onClick={() => onWish(a)}>
+                        {t.budget.toWishlist}
+                      </button>
+                    ) : null}
+                    <button type="button" aria-label={t.common.edit} className="ml-auto" onClick={() => onEdit(a)}>
+                      <ChevronRight className="size-4 shrink-0 text-faint" />
+                    </button>
+                  </div>
                 </div>
-              </button>
-              <AmountWithHkd amount={-a.amount} currency={a.currency} rates={rates} sign className="shrink-0 text-sm font-semibold text-expense" />
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-            {upcoming ? (
-              <button type="button" className="h-8 shrink-0 rounded-full bg-accent-soft px-3 text-xs font-medium text-accent" onClick={() => onPost(a)}>
-                {t.budget.postAdhoc}
-              </button>
-            ) : (
-              <span className="shrink-0 rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-income">{paid ? t.budget.paidToday : t.budget.charged}</span>
+              );
+            })}
+            {showHeads ? null : (
+              <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
+                <span className="text-sm font-medium text-muted">{t.budget.adhocSubtotal}</span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-expense">{money(-total, "HKD", { sign: true })}</span>
+              </div>
             )}
-            {upcoming ? (
-              <button type="button" className="h-8 shrink-0 rounded-full bg-elevated px-3 text-xs font-medium" onClick={() => onWish(a)}>
-                {t.budget.toWishlist}
-              </button>
-            ) : null}
-            <button type="button" aria-label={t.common.edit} className="ml-auto" onClick={() => onEdit(a)}>
-              <ChevronRight className="size-4 shrink-0 text-faint" />
-            </button>
-            </div>
           </div>
-        );
-      })}
-      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
-        <span className="text-sm font-medium text-muted">{t.budget.adhocSubtotal}</span>
-        <span className="shrink-0 text-sm font-semibold tabular-nums text-expense">{money(-total, "HKD", { sign: true })}</span>
-      </div>
+        </div>
+      ))}
+      {showHeads ? (
+        <div className="mx-4 mt-2 flex items-center justify-between gap-3 rounded-xl bg-elevated px-4 py-3">
+          <span className="text-sm font-medium text-muted">{t.budget.adhocSubtotal}</span>
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-expense">{money(-total, "HKD", { sign: true })}</span>
+        </div>
+      ) : null}
     </div>
   );
 }

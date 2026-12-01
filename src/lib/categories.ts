@@ -182,6 +182,14 @@ export function travelThemedIds(categories: Category[]): Set<string> {
   return new Set(categories.filter((c) => isTravelThemed(c, categories)).map((c) => c.id));
 }
 
+/** A one-off is travel when it is linked to a trip, came from a trip plan, or sits in a travel category. */
+export function isTravelAdhoc(row: { tripId?: string; plannerKey?: string; categoryId?: string }, categories: Category[]): boolean {
+  if (row.tripId || row.plannerKey) return true;
+  if (!row.categoryId) return false;
+  const cat = categories.find((c) => c.id === row.categoryId);
+  return cat ? isTravelThemed(cat, categories) : false;
+}
+
 export function isMortgageSplitCategory(c: Category | undefined, categories: Category[] = []): boolean {
   if (!c) return false;
   const s = resolvedSpecial(c, categories);

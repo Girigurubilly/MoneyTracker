@@ -8,7 +8,7 @@ import { CategoryIcon } from "@/components/category-icon";
 import { AmountWithHkd, accountFiat, asFiat, autoDestAmount } from "@/components/currency-field";
 import { money, pct, todayISO, clockNow } from "@/lib/format";
 import { pickName } from "@/lib/i18n";
-import { travelThemedIds } from "@/lib/categories";
+import { travelThemedIds, isTravelAdhoc } from "@/lib/categories";
 import { resolveAmountInput } from "@/lib/money-expr";
 import {
   AccountLine,
@@ -21,8 +21,6 @@ import {
   TextLine,
 } from "@/components/txn-composer";
 import { asOfForMonth, adhocTotal, budgetActuals, chargedDayOf, chargedIso, forecastTone, monthlyRegularsNetHkd, regularSettledInMonth, spentInMonth } from "@/lib/calc/budget";
-import { renderBudgetExtract } from "@/lib/calc/budget-extract";
-import { ReportAiSheet } from "@/components/report-ai-sheet";
 import { WhenField } from "@/components/when-picker";
 import { effectiveAnnualTravelBudget, travelSpendYtd, isTripActive } from "@/lib/calc/trips";
 import { monthKey } from "@/lib/calc/ledger";
@@ -87,7 +85,6 @@ export function BudgetScreen() {
   const [catOpen, setCatOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
-  const [extractOpen, setExtractOpen] = useState(false);
 
   function openCap() {
     setCapDraft(String(monthCap || ""));
@@ -206,30 +203,6 @@ export function BudgetScreen() {
           </div>
         ) : null}
       </section>
-
-      <button type="button" className="tr-press mx-4 mt-3 flex h-11 w-[calc(100%-2rem)] items-center justify-center rounded-xl bg-elevated text-sm font-medium" onClick={() => setExtractOpen(true)}>
-        {t.budget.extractFigures}
-      </button>
-      {extractOpen ? (
-        <ReportAiSheet
-          title={t.budget.extractFigures}
-          hint={t.budget.extractHint}
-          filename={`hk-life-budget-${month}.md`}
-          markdown={renderBudgetExtract({
-            asOf,
-            month,
-            cap: monthCap,
-            posted: monthSpent,
-            mode: targetMode,
-            locale,
-            recurring,
-            adhoc: adhocRows,
-            txs,
-            rates,
-          })}
-          onClose={() => setExtractOpen(false)}
-        />
-      ) : null}
 
       <div>
       {/* Scheduled one-offs this month come first */}
@@ -835,12 +808,20 @@ function AdhocBlock({
   const accounts = useApp((s) => s.accounts);
   const delAdhoc = useApp((s) => s.deleteAdhocBudget);
   const addWish = useApp((s) => s.addWishItem);
+  const categories = useApp((s) => s.categories);
   const today = todayISO();
   const [posting, setPosting] = useState<AdhocBudget | null>(null);
   const rows = useApp((s) => s.adhocBudgets)
     .filter((a) => a.month === month || a.date.startsWith(month))
     .sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
   const lump = adhocTotal(rows, month, rates);
+  const otherRows = rows.filter((a) => !isTravelAdhoc(a, categories));
+  const travelRows = rows.filter((a) => isTravelAdhoc(a, categories));
+  const groups = [
+    otherRows.length ? { key: "other", title: t.budget.adhocGroupOther, rows: otherRows } : null,
+    travelRows.length ? { key: "travel", title: t.budget.adhocGroupTravel, rows: travelRows } : null,
+  ].filter((g) => g != null);
+  const showHeads = groups.length > 1;
   return (
     <div>
       <SectionHead
@@ -872,59 +853,66 @@ function AdhocBlock({
           </button>
         </div>
       ) : (
-        <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
-          {rows.map((a) => {
-            const paid = Boolean(a.paidOn);
-            const upcoming = !paid && a.date > today;
-            const dueUnpaid = !paid && a.date <= today;
-            return (
-            <div key={a.id} className="border-t border-line px-4 py-3 first:border-0">
-              <button type="button" className="flex w-full items-start gap-2 text-left" onClick={() => onEdit(a)}>
-                <div className="min-w-0 flex-1">
-                  <div className="break-words text-sm font-medium">{pickName(locale, a.label, a.labelZh)}</div>
-                  <div className="mt-0.5 text-xs text-muted">
-                    {dayPart(paid ? (a.paidOn ?? today) : a.date, locale)}
-                    {(() => {
-                      const acc = accounts.find((x) => x.id === a.accountId);
-                      return acc ? ` · ${pickName(locale, acc.name, acc.nameZh)}` : "";
-                    })()}
-                  </div>
-                </div>
-                <AmountWithHkd amount={-a.amount} currency={a.currency} rates={rates} sign className="shrink-0 text-sm font-semibold text-expense" />
-                <ChevronRight className="mt-0.5 size-4 shrink-0 text-faint" />
-              </button>
-              {paid ? (
-                <span className="mt-2 inline-flex rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-income">{t.budget.charged}</span>
-              ) : (
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {dueUnpaid ? (
-                    <span className="inline-flex rounded-full bg-watch-soft px-2 py-1 text-xs font-medium text-watch">{t.budget.awaitingPost}</span>
-                  ) : upcoming ? (
-                    <span className="inline-flex rounded-full bg-accent-soft px-2 py-1 text-xs font-medium text-accent">{t.budget.upcomingStatus}</span>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="inline-flex h-11 items-center rounded-full bg-accent-soft px-4 text-xs font-medium text-accent"
-                    onClick={() => setPosting(a)}
-                  >
-                    {t.budget.postAdhocShort}
-                  </button>
-                  <button
-                    type="button"
-                    className="inline-flex h-11 items-center rounded-full bg-background px-4 text-xs font-medium"
-                    onClick={async () => {
-                      await addWish(wishFromAdhoc(a, locale));
-                      await delAdhoc(a.id);
-                      toast(t.budget.toWishlistDone);
-                    }}
-                  >
-                    {t.budget.toWishlistShort}
-                  </button>
-                </div>
-              )}
+        <div>
+          {groups.map((g, index) => (
+            <div key={g.key} className={index > 0 ? "mt-3" : ""}>
+              {showHeads ? <h3 className="px-5 pb-1 text-xs font-medium text-muted">{g.title}</h3> : null}
+              <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
+                {g.rows.map((a) => {
+                  const paid = Boolean(a.paidOn);
+                  const upcoming = !paid && a.date > today;
+                  const dueUnpaid = !paid && a.date <= today;
+                  return (
+                    <div key={a.id} className="border-t border-line px-4 py-3 first:border-0">
+                      <button type="button" className="flex w-full items-start gap-2 text-left" onClick={() => onEdit(a)}>
+                        <div className="min-w-0 flex-1">
+                          <div className="break-words text-sm font-medium">{pickName(locale, a.label, a.labelZh)}</div>
+                          <div className="mt-0.5 text-xs text-muted">
+                            {dayPart(paid ? (a.paidOn ?? today) : a.date, locale)}
+                            {(() => {
+                              const acc = accounts.find((x) => x.id === a.accountId);
+                              return acc ? ` · ${pickName(locale, acc.name, acc.nameZh)}` : "";
+                            })()}
+                          </div>
+                        </div>
+                        <AmountWithHkd amount={-a.amount} currency={a.currency} rates={rates} sign className="shrink-0 text-sm font-semibold text-expense" />
+                        <ChevronRight className="mt-0.5 size-4 shrink-0 text-faint" />
+                      </button>
+                      {paid ? (
+                        <span className="mt-2 inline-flex rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-income">{t.budget.charged}</span>
+                      ) : (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {dueUnpaid ? (
+                            <span className="inline-flex rounded-full bg-watch-soft px-2 py-1 text-xs font-medium text-watch">{t.budget.awaitingPost}</span>
+                          ) : upcoming ? (
+                            <span className="inline-flex rounded-full bg-accent-soft px-2 py-1 text-xs font-medium text-accent">{t.budget.upcomingStatus}</span>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="inline-flex h-11 items-center rounded-full bg-accent-soft px-4 text-xs font-medium text-accent"
+                            onClick={() => setPosting(a)}
+                          >
+                            {t.budget.postAdhocShort}
+                          </button>
+                          <button
+                            type="button"
+                            className="inline-flex h-11 items-center rounded-full bg-background px-4 text-xs font-medium"
+                            onClick={async () => {
+                              await addWish(wishFromAdhoc(a, locale));
+                              await delAdhoc(a.id);
+                              toast(t.budget.toWishlistDone);
+                            }}
+                          >
+                            {t.budget.toWishlistShort}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            );
-          })}
+          ))}
         </div>
       )}
       <PostAdhocSheet item={posting} onClose={() => setPosting(null)} />
