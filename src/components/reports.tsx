@@ -59,18 +59,18 @@ export function ReportsHub() {
     { to: "/reports/cashflow", title: t.reports.cashflow, icon: ArrowLeftRight, modes: ["standard", "elderly", "kid"] },
     { to: "/reports/trends", title: t.reports.trends, icon: TrendingUp, modes: ["standard", "elderly"] },
     { to: "/reports/compare", title: t.reports.yearCompare, icon: GitCompare, modes: ["standard"] },
-    { to: "/reports/yearly", title: t.reports.yearly, icon: CalendarRange, modes: ["standard"] },
     { to: "/reports/balance", title: t.reports.balance, icon: Scale, modes: ["standard", "elderly"] },
     { to: "/reports/deposits", title: t.reports.deposits, icon: Landmark, modes: ["standard", "elderly"] },
     { to: "/reports/prices", title: t.prices.title, icon: BadgeDollarSign, modes: ["standard", "elderly"] },
+    { to: "/reports/yearly", title: t.reports.yearly, icon: CalendarRange, modes: ["standard"] },
     { to: "/reports/living", title: t.reports.living, icon: Home, modes: ["standard", "elderly"] },
     { to: "/reports/travel", title: t.reports.travel, icon: Plane, modes: ["standard", "elderly", "kid"] },
     { to: "/reports/retirement", title: t.reports.retirement, icon: Sunset, modes: ["standard", "elderly"] },
   ].filter((it) => it.modes.includes(access));
   const groups = [
-    { id: "daily", title: t.reports.groupDaily, items: items.filter((it) => ["/reports/dashboard", "/reports/spending", "/reports/cashflow", "/reports/trends", "/reports/compare", "/reports/yearly"].includes(it.to)) },
-    { id: "assets", title: t.reports.groupAssets, items: items.filter((it) => ["/reports/balance", "/reports/deposits", "/reports/prices"].includes(it.to)) },
-    { id: "life", title: t.reports.groupLife, items: items.filter((it) => ["/reports/living", "/reports/travel", "/reports/retirement"].includes(it.to)) },
+    { id: "money", title: t.reports.groupMoney, items: items.filter((it) => ["/reports/dashboard", "/reports/spending", "/reports/cashflow", "/reports/trends", "/reports/compare"].includes(it.to)) },
+    { id: "worth", title: t.reports.groupWorth, items: items.filter((it) => ["/reports/balance", "/reports/deposits", "/reports/prices"].includes(it.to)) },
+    { id: "long", title: t.reports.groupLong, items: items.filter((it) => ["/reports/yearly", "/reports/living", "/reports/travel", "/reports/retirement"].includes(it.to)) },
   ].filter((g) => g.items.length);
   return (
     <div className="pb-10">

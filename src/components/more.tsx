@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, ArrowUpRight, BookOpen, CalendarClock, Check, FolderTree, Globe, Home, MapPinned, Palette, PiggyBank, Plane, Settings2, ShoppingBag, SlidersHorizontal, TrendingUp, Undo2, Wallet } from "lucide-react";
+import { Archive, ArrowUpRight, BookOpen, CalendarClock, Check, FolderTree, Globe, MapPinned, Palette, PiggyBank, Settings2, ShoppingBag, SlidersHorizontal, TrendingUp, Undo2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { CategoryIcon, IconGrid } from "@/components/category-icon";
@@ -86,10 +86,6 @@ export function MoreScreen() {
           </Group>
           <SectionLabel>{t.reports.groupLife}</SectionLabel>
           <Group>
-            <Row icon={<Home className="size-4" />} title={t.reports.living} to="/reports/living" chevron />
-            <Hairline />
-            <Row icon={<Plane className="size-4" />} title={t.reports.travel} to="/reports/travel" chevron />
-            <Hairline />
             <a
               href={PLANNER_URL}
               target="trip-planner"
