@@ -66,19 +66,23 @@ export function MoreScreen() {
       <ScreenHeader title={t.more.title} large />
       {kid ? null : (
         <>
-          <SectionLabel>{t.more.money}</SectionLabel>
+          <SectionLabel>{t.reports.groupNow}</SectionLabel>
+          <Group>
+            <Row icon={<TrendingUp className="size-4" />} title={t.more.holdings} to="/more/holdings" chevron />
+            <Hairline />
+            <Row icon={<PiggyBank className="size-4" />} title={t.more.retireAccounts} to="/more/retirement-accounts" chevron />
+            <Hairline />
+            <Row icon={<PiggyBank className="size-4" />} title={t.more.deposits} to="/more/deposits" chevron />
+            <Hairline />
+            <Row icon={<Globe className="size-4" />} title={t.more.fx} to="/more/fx" chevron />
+          </Group>
+          <SectionLabel>{t.reports.groupAhead}</SectionLabel>
           <Group>
             <Row icon={<Wallet className="size-4" />} title={t.more.regulars} to="/more/regulars" chevron />
             <Hairline />
             <Row icon={<CalendarClock className="size-4" />} title={t.more.adhocPlan} to="/more/adhoc" chevron />
             <Hairline />
             <Row icon={<ShoppingBag className="size-4" />} title={t.more.wishlist} to="/more/wishlist" chevron />
-            <Hairline />
-            <Row icon={<TrendingUp className="size-4" />} title={t.more.holdings} to="/more/holdings" chevron />
-            <Hairline />
-            <Row icon={<PiggyBank className="size-4" />} title={t.more.retireAccounts} to="/more/retirement-accounts" chevron />
-            <Hairline />
-            <Row icon={<PiggyBank className="size-4" />} title={t.more.deposits} to="/more/deposits" chevron />
             <Hairline />
             <Row icon={<Home className="size-4" />} title={t.reports.living} to="/reports/living" chevron />
             <Hairline />
@@ -102,8 +106,6 @@ export function MoreScreen() {
                 <ArrowUpRight className="size-4 text-faint" />
               </div>
             </a>
-            <Hairline />
-            <Row icon={<Globe className="size-4" />} title={t.more.fx} to="/more/fx" chevron />
           </Group>
         </>
       )}

@@ -68,9 +68,8 @@ export function ReportsHub() {
     { to: "/reports/retirement", title: t.reports.retirement, icon: Sunset, modes: ["standard", "elderly"] },
   ].filter((it) => it.modes.includes(access));
   const groups = [
-    { id: "flow", title: t.reports.groupFlow, items: items.filter((it) => ["/reports/dashboard", "/reports/spending", "/reports/cashflow", "/reports/trends", "/reports/compare"].includes(it.to)) },
-    { id: "save", title: t.reports.groupSave, items: items.filter((it) => ["/reports/balance", "/reports/deposits", "/reports/prices", "/reports/yearly"].includes(it.to)) },
-    { id: "life", title: t.reports.groupLife, items: items.filter((it) => ["/reports/living", "/reports/travel", "/reports/retirement"].includes(it.to)) },
+    { id: "now", title: t.reports.groupNow, items: items.filter((it) => ["/reports/dashboard", "/reports/spending", "/reports/cashflow", "/reports/trends", "/reports/compare", "/reports/balance", "/reports/deposits", "/reports/prices"].includes(it.to)) },
+    { id: "ahead", title: t.reports.groupAhead, items: items.filter((it) => ["/reports/yearly", "/reports/living", "/reports/travel", "/reports/retirement"].includes(it.to)) },
   ].filter((g) => g.items.length);
   return (
     <div className="pb-10">
