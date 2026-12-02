@@ -400,8 +400,9 @@ export const messages = {
     },
     reports: {
       title: "Reports",
-      groupNow: "Now",
-      groupAhead: "Looking ahead",
+      groupDaily: "Everyday",
+      groupAssets: "Assets",
+      groupLife: "Life",
       balance: "Assets vs liabilities",
       debtRatio: "Debt-to-asset {pct}",
       debtRatioZero: "No liabilities against assets",
@@ -1974,8 +1975,9 @@ export const messages = {
     },
     reports: {
       title: "報表",
-      groupNow: "現況",
-      groupAhead: "向前看",
+      groupDaily: "日常",
+      groupAssets: "資產",
+      groupLife: "生活",
       balance: "資產對負債",
       debtRatio: "負債／資產 {pct}",
       debtRatioZero: "資產無對應負債",

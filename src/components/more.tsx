@@ -66,7 +66,15 @@ export function MoreScreen() {
       <ScreenHeader title={t.more.title} large />
       {kid ? null : (
         <>
-          <SectionLabel>{t.reports.groupNow}</SectionLabel>
+          <SectionLabel>{t.reports.groupDaily}</SectionLabel>
+          <Group>
+            <Row icon={<Wallet className="size-4" />} title={t.more.regulars} to="/more/regulars" chevron />
+            <Hairline />
+            <Row icon={<CalendarClock className="size-4" />} title={t.more.adhocPlan} to="/more/adhoc" chevron />
+            <Hairline />
+            <Row icon={<ShoppingBag className="size-4" />} title={t.more.wishlist} to="/more/wishlist" chevron />
+          </Group>
+          <SectionLabel>{t.reports.groupAssets}</SectionLabel>
           <Group>
             <Row icon={<TrendingUp className="size-4" />} title={t.more.holdings} to="/more/holdings" chevron />
             <Hairline />
@@ -76,14 +84,8 @@ export function MoreScreen() {
             <Hairline />
             <Row icon={<Globe className="size-4" />} title={t.more.fx} to="/more/fx" chevron />
           </Group>
-          <SectionLabel>{t.reports.groupAhead}</SectionLabel>
+          <SectionLabel>{t.reports.groupLife}</SectionLabel>
           <Group>
-            <Row icon={<Wallet className="size-4" />} title={t.more.regulars} to="/more/regulars" chevron />
-            <Hairline />
-            <Row icon={<CalendarClock className="size-4" />} title={t.more.adhocPlan} to="/more/adhoc" chevron />
-            <Hairline />
-            <Row icon={<ShoppingBag className="size-4" />} title={t.more.wishlist} to="/more/wishlist" chevron />
-            <Hairline />
             <Row icon={<Home className="size-4" />} title={t.reports.living} to="/reports/living" chevron />
             <Hairline />
             <Row icon={<Plane className="size-4" />} title={t.reports.travel} to="/reports/travel" chevron />
