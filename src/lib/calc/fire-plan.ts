@@ -12,7 +12,7 @@ import type {
 } from "../types.ts";
 import { toHkd } from "./fx.ts";
 import { cashflowSide, inMonth } from "./ledger.ts";
-import { isExpenseRegular } from "./budget.ts";
+import { isExpenseRegular, monthlyEquivalentHkd } from "./budget.ts";
 import { investableNow as accountInvestable } from "./networth.ts";
 
 export const FIRE_SWR_BASE = 0.035;
@@ -147,10 +147,10 @@ export function monthlySpendByCategory(
   for (const [id, total] of sums) sums.set(id, total / 12);
 
   for (const r of rec) {
-    if (!isExpenseRegular(r) || r.frequency !== "monthly") continue;
+    if (!isExpenseRegular(r)) continue;
     const id = r.categoryId || `rec-${r.id}`;
     if ((sums.get(id) ?? 0) > 0) continue;
-    sums.set(id, Math.abs(toHkd(r.amount, r.currency, rates)));
+    sums.set(id, monthlyEquivalentHkd(r, rates));
   }
 
   const rows: FireSpendRow[] = [];

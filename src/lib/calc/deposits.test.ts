@@ -12,6 +12,7 @@ import {
   yearlyProjection,
   yearProjectionCompare,
   yearMonthKey,
+  applyYearlyDefaultsToPlans,
 } from "./deposits.ts";
 import type { Account, Category, FxRate, Recurring, TimeSaving, Transaction } from "../types.ts";
 
@@ -222,6 +223,60 @@ describe("deposits", () => {
     assert.equal(nov.income, 50000 + 2300 + 80);
   });
 
+  it("next-year defaults fill salary and spending without dropping scheduled other income or deposit interest", () => {
+    const recurring: Recurring[] = [
+      { id: "r-pay", type: "income", label: "Salary", labelZh: "薪金", amount: 72000, currency: "HKD", accountId: "cash", categoryId: "salary", frequency: "monthly", nextDate: "2026-12-28", chargedDay: 28 },
+      { id: "r-gift", type: "income", label: "Family", labelZh: "家用", amount: 2000, currency: "HKD", accountId: "cash", categoryId: "gift", frequency: "monthly", nextDate: "2026-12-15", chargedDay: 15 },
+      { id: "r-bonus", type: "income", label: "Yearly gift", labelZh: "年終禮金", amount: 8000, currency: "HKD", accountId: "cash", categoryId: "gift", frequency: "yearly", nextDate: "2026-05-20", chargedDay: 20 },
+    ];
+    const txs = [
+      tx({ id: "adhoc-27", type: "income", amount: 300, date: "2027-03-10", categoryId: "gift", planned: true }),
+      tx({ id: "bonus-copy", type: "income", amount: 8000, date: "2027-05-20", categoryId: "gift", planned: true, recurringId: "r-bonus" }),
+    ];
+    const deposits = [dep({ id: "d27", startDate: "2026-08-15", endDate: "2027-08-15", interest: 1200 })];
+    const before = yearlyProjection([], deposits, rates, 2027, -1, txs, cats, 0, recurring, "");
+    assert.equal(before.rows[0].salary, 0);
+    assert.equal(before.rows[0].other, 2000);
+    assert.equal(before.rows[2].other, 2000 + 300);
+    assert.equal(before.rows[4].other, 2000 + 8000);
+    assert.equal(before.rows[7].depInt, 1200);
+
+    const plans = applyYearlyDefaultsToPlans(
+      [{ id: "2027-01", salary: 0, other: 0, expense: 0 }],
+      2027,
+      { salary: 50000, expense: 18000 },
+    );
+    const after = yearlyProjection(plans, deposits, rates, 2027, -1, txs, cats, 0, recurring, "");
+    for (const row of after.rows) {
+      assert.equal(row.salary, 50000);
+      assert.equal(row.expense, 18000);
+      assert.equal(row.planExpense, 18000);
+    }
+    assert.equal(after.rows[0].other, 2000);
+    assert.equal(after.rows[2].other, 2000 + 300);
+    assert.equal(after.rows[4].other, 2000 + 8000);
+    assert.equal(after.rows[7].depInt, 1200);
+    assert.equal(after.rows[0].depInt, 0);
+  });
+
+  it("applyYearlyDefaultsToPlans keeps a stored other amount and only writes salary and expense", () => {
+    const plans = applyYearlyDefaultsToPlans(
+      [
+        { id: "2026-11", salary: 1000, other: 777, expense: 9 },
+        { id: "2027-05", salary: 1, other: 444, expense: 2 },
+      ],
+      2027,
+      { salary: 50000, expense: 18000 },
+    );
+    assert.equal(plans.find((p) => p.id === "2026-11")?.other, 777);
+    assert.equal(plans.find((p) => p.id === "2026-11")?.salary, 1000);
+    const may = plans.find((p) => p.id === "2027-05");
+    assert.equal(may?.salary, 50000);
+    assert.equal(may?.expense, 18000);
+    assert.equal(may?.other, 444);
+    assert.equal(plans.filter((p) => p.id.startsWith("2027-")).length, 12);
+  });
+
   it("fills the current month from posted income plus regulars still ahead, without repeating deposit interest", () => {
     const plans = [{ id: "2026-10", salary: 99999, other: 88888, expense: 4000 }];
     const txs = [
@@ -282,6 +337,55 @@ describe("deposits", () => {
     assert.equal(y.rows[11].expense, 200);
     assert.equal(y.rows[10].salary, 500);
     assert.equal(y.rows[10].saving, 500 - 200);
+  });
+
+  it("plannedMonthExpense includes quarterly and yearly expense regulars in their months", () => {
+    const recurring: Recurring[] = [
+      {
+        id: "r-out",
+        type: "expense",
+        label: "Sub",
+        labelZh: "訂閱",
+        amount: 200,
+        currency: "HKD",
+        accountId: "cash",
+        categoryId: "dining",
+        frequency: "monthly",
+        nextDate: "2026-11-05",
+        chargedDay: 5,
+      },
+      {
+        id: "r-tax",
+        type: "expense",
+        label: "Levy",
+        labelZh: "徵費",
+        amount: 3000,
+        currency: "HKD",
+        accountId: "cash",
+        categoryId: "dining",
+        frequency: "quarterly",
+        nextDate: "2026-11-10",
+        chargedDay: 10,
+      },
+      {
+        id: "r-ins",
+        type: "expense",
+        label: "Insurance",
+        labelZh: "保險",
+        amount: 12000,
+        currency: "HKD",
+        accountId: "cash",
+        categoryId: "dining",
+        frequency: "yearly",
+        nextDate: "2027-03-01",
+        chargedDay: 1,
+      },
+    ];
+    const y = yearlyProjection([], [], rates, 2027, -1, [], cats, 0, recurring, "");
+    assert.equal(y.rows[0].expense, 200);
+    assert.equal(y.rows[1].expense, 200 + 3000);
+    assert.equal(y.rows[2].expense, 200 + 12000);
+    assert.equal(y.rows[4].expense, 200 + 3000);
   });
 
   it("keeps a typed future expense limit instead of raising it to regulars", () => {

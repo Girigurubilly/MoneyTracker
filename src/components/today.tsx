@@ -6,7 +6,7 @@ import { pickName } from "@/lib/i18n";
 import { Link } from "@tanstack/react-router";
 import { activityDates, plannedIso, monthStats } from "@/lib/derived";
 import { MONTH_TOTAL_BUDGET_ID } from "@/lib/types";
-import { chargedDayOf, chargedIso, forecastTone, regularSettledInMonth } from "@/lib/calc/budget";
+import { chargedIso, forecastTone, regularDueDatesInMonth, regularSettledInMonth } from "@/lib/calc/budget";
 import { toHkd } from "@/lib/calc/fx";
 import { cashflowSide } from "@/lib/calc/ledger";
 import type { AdhocBudget, Locale, MoneyUnit, Recurring, Transaction } from "@/lib/types";
@@ -447,25 +447,24 @@ function monthSchedule(opts: {
   const rows: ScheduleRowModel[] = [];
   for (const r of opts.recurring) {
     if (r.type === "miles") continue;
-    const monthly = r.frequency === "monthly";
-    const day = monthly ? chargedDayOf(r) : Number(r.nextDate.slice(8, 10)) || 1;
-    const iso = monthly ? chargedIso(opts.monthKey, day) : r.nextDate;
-    if (!monthly && !iso.startsWith(opts.monthKey)) continue;
-    if (!open(iso)) continue;
-    if (regularSettledInMonth(r, opts.posted, opts.monthKey, iso)) continue;
-    const spend = r.type === "expense" || Boolean(r.countsAsExpense);
-    const amount = r.type === "income" ? r.amount : spend ? -r.amount : r.amount;
-    rows.push({
-      id: `r-${r.id}`,
-      day,
-      iso,
-      title: pickName(opts.locale, r.label, r.labelZh),
-      meta: `${dayLabel(day, opts.locale)} · ${opts.regularLabel}`,
-      amount,
-      currency: r.currency,
-      tone: r.type === "income" ? "income" : spend ? "expense" : "plain",
-      to: "/budget",
-    });
+    for (const iso of regularDueDatesInMonth(r, opts.monthKey)) {
+      if (!open(iso)) continue;
+      if (regularSettledInMonth(r, opts.posted, opts.monthKey, iso)) continue;
+      const day = Number(iso.slice(8, 10)) || 1;
+      const spend = r.type === "expense" || Boolean(r.countsAsExpense);
+      const amount = r.type === "income" ? r.amount : spend ? -r.amount : r.amount;
+      rows.push({
+        id: `r-${r.id}-${iso}`,
+        day,
+        iso,
+        title: pickName(opts.locale, r.label, r.labelZh),
+        meta: `${dayLabel(day, opts.locale)} · ${opts.regularLabel}`,
+        amount,
+        currency: r.currency,
+        tone: r.type === "income" ? "income" : spend ? "expense" : "plain",
+        to: "/budget",
+      });
+    }
   }
   for (const a of opts.adhoc) {
     if (a.paidOn) continue;

@@ -1,7 +1,7 @@
 import type { Account, AdhocBudget, Category, Currency, FxRate, PromoSaving, Recurring, TimeSaving, Transaction, YearlyPlan } from "../types.ts";
 import { toHkd } from "./fx.ts";
 import { cashflowSide, roundMoney } from "./ledger.ts";
-import { hkdOfRegular, monthlyIncomeRegulars, regularChargedBy } from "./budget.ts";
+import { hkdOfRegular, incomeRegularOccurrenceCount, regularChargedBy, regularOccurrenceCount } from "./budget.ts";
 import { marathonMonthlyInterest } from "./marathon.ts";
 
 export const MONTHS_EN = [
@@ -166,6 +166,24 @@ export function emptyYearlyPlan(id: string): YearlyPlan {
 export function getYearlyPlan(plans: YearlyPlan[], year: number, month0: number): YearlyPlan {
   const id = yearMonthKey(year, month0);
   return plans.find((p) => p.id === id) ?? emptyYearlyPlan(id);
+}
+
+/** Fill salary and monthly spending for every month of `year`, leaving scheduled other income untouched. */
+export function applyYearlyDefaultsToPlans(
+  plans: YearlyPlan[],
+  year: number,
+  defaults: { salary: number; expense: number },
+): YearlyPlan[] {
+  const next = [...plans];
+  for (let month0 = 0; month0 < 12; month0++) {
+    const id = yearMonthKey(year, month0);
+    const prev = next.find((p) => p.id === id) ?? emptyYearlyPlan(id);
+    const row: YearlyPlan = { ...prev, salary: defaults.salary, expense: defaults.expense };
+    const idx = next.findIndex((p) => p.id === id);
+    if (idx >= 0) next[idx] = row;
+    else next.push(row);
+  }
+  return next;
 }
 
 /** Current-month yearly expected expense and Budget month cap share one number. Cap wins when set. */
@@ -342,13 +360,18 @@ export function upcomingIncomeSplit(
   const posted = new Set(
     txs.filter((t) => !t.planned && t.recurringId && t.date.startsWith(month)).map((t) => t.recurringId as string),
   );
+  const year = Number(month.slice(0, 4));
+  const month0 = Number(month.slice(5, 7)) - 1;
   let salary = 0;
   let other = 0;
-  for (const r of monthlyIncomeRegulars(recurring)) {
+  for (const r of recurring) {
+    if (r.type !== "income") continue;
+    const times = incomeRegularOccurrenceCount(r, year, month0);
+    if (!times) continue;
     if (posted.has(r.id)) continue;
     if (regularChargedBy(r, today)) continue;
     if (regularIsDepositInterest(r, categories)) continue;
-    const hkd = hkdOfRegular(r, rates);
+    const hkd = hkdOfRegular(r, rates) * times;
     const cat = categories.find((c) => c.id === r.categoryId);
     if (regularIsSalary(r, cat)) salary += hkd;
     else other += hkd;
@@ -356,7 +379,7 @@ export function upcomingIncomeSplit(
   return { salary, other };
 }
 
-/** Future / planned months: other income from monthly regulars + planned income txs (not salary, not TD interest). */
+/** Future / planned months: other income from regulars + planned income txs (not salary, not TD interest). */
 export function plannedMonthOtherIncome(
   recurring: Recurring[],
   txs: Transaction[],
@@ -367,14 +390,20 @@ export function plannedMonthOtherIncome(
 ): number {
   const month = yearMonthKey(year, month0);
   let other = 0;
-  for (const r of monthlyIncomeRegulars(recurring)) {
+  const countedRegulars = new Set<string>();
+  for (const r of recurring) {
+    if (r.type !== "income") continue;
     if (regularIsDepositInterest(r, categories)) continue;
     const cat = categories.find((c) => c.id === r.categoryId);
     if (regularIsSalary(r, cat)) continue;
-    other += hkdOfRegular(r, rates);
+    const times = incomeRegularOccurrenceCount(r, year, month0);
+    if (!times) continue;
+    other += hkdOfRegular(r, rates) * times;
+    countedRegulars.add(r.id);
   }
   for (const tx of txs) {
     if (!tx.planned || tx.type !== "income" || !tx.date.startsWith(month)) continue;
+    if (tx.recurringId && countedRegulars.has(tx.recurringId)) continue;
     const cat =
       categories.find((c) => c.id === tx.categoryId) ??
       categories.find((c) => c.name === tx.categoryId || c.nameZh === tx.categoryId);
@@ -398,13 +427,17 @@ export function plannedMonthExpense(
 ): number {
   const month = yearMonthKey(year, month0);
   let total = 0;
+  const countedRegulars = new Set<string>();
   for (const r of recurring) {
-    if (r.type !== "expense" || r.frequency !== "monthly") continue;
-    // Full future month: count every monthly expense regular (same as income regulars).
-    total += hkdOfRegular(r, rates);
+    if (r.type !== "expense") continue;
+    const times = regularOccurrenceCount(r, year, month0);
+    if (!times) continue;
+    total += hkdOfRegular(r, rates) * times;
+    countedRegulars.add(r.id);
   }
   for (const tx of txs) {
     if (!tx.planned || tx.type !== "expense" || !tx.date.startsWith(month)) continue;
+    if (tx.recurringId && countedRegulars.has(tx.recurringId)) continue;
     total += Math.abs(toHkd(tx.amount, tx.currency, rates, tx.fxToHkd));
   }
   if (!(planExpense > 0)) {

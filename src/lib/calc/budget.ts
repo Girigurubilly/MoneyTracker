@@ -78,6 +78,120 @@ export function monthlyIncomeRegulars(recurring: Recurring[]): Recurring[] {
   return recurring.filter((r) => r.type === "income" && r.frequency === "monthly");
 }
 
+/**
+ * How many times a regular falls in a calendar month.
+ * Monthly items count once in every month. Yearly / quarterly follow the month of
+ * `nextDate`; weekly counts each matching weekday.
+ */
+export function regularOccurrenceCount(r: Recurring, year: number, month0: number): number {
+  if (r.frequency === "monthly") return 1;
+  if (!r.nextDate) return 0;
+  const anchorY = Number(r.nextDate.slice(0, 4));
+  const anchorM = Number(r.nextDate.slice(5, 7));
+  const anchorD = Number(r.nextDate.slice(8, 10));
+  if (!anchorY || !anchorM) return 0;
+  if (r.frequency === "yearly") return anchorM - 1 === month0 ? 1 : 0;
+  if (r.frequency === "quarterly") {
+    const delta = (year - anchorY) * 12 + (month0 + 1 - anchorM);
+    return ((delta % 3) + 3) % 3 === 0 ? 1 : 0;
+  }
+  if (r.frequency === "weekly") {
+    const weekday = new Date(anchorY, anchorM - 1, anchorD || 1).getDay();
+    const last = daysInMonth(`${year}-${String(month0 + 1).padStart(2, "0")}`);
+    let count = 0;
+    for (let d = 1; d <= last; d++) {
+      if (new Date(year, month0, d).getDay() === weekday) count++;
+    }
+    return count;
+  }
+  return 0;
+}
+
+/** Income-only wrapper used by the yearly projection other-income path. */
+export function incomeRegularOccurrenceCount(r: Recurring, year: number, month0: number): number {
+  if (r.type !== "income") return 0;
+  return regularOccurrenceCount(r, year, month0);
+}
+
+/** Charged dates for this regular that fall in `month` (`YYYY-MM`). */
+export function regularDueDatesInMonth(r: Recurring, month: string): string[] {
+  const [y, m] = month.split("-").map(Number);
+  if (!y || !m) return [];
+  if (!regularOccurrenceCount(r, y, m - 1)) return [];
+  if (r.frequency === "weekly" && r.nextDate) {
+    const weekday = new Date(
+      Number(r.nextDate.slice(0, 4)),
+      Number(r.nextDate.slice(5, 7)) - 1,
+      Number(r.nextDate.slice(8, 10)) || 1,
+    ).getDay();
+    const last = daysInMonth(month);
+    const dates: string[] = [];
+    for (let d = 1; d <= last; d++) {
+      if (new Date(y, m - 1, d).getDay() === weekday) dates.push(chargedIso(month, d));
+    }
+    return dates;
+  }
+  return [chargedIso(month, chargedDayOf(r))];
+}
+
+/** Next charged date on or after `today`, using `anchorMonth0` (0–11) for quarterly/yearly. */
+export function nextRegularDate(
+  frequency: Recurring["frequency"],
+  chargedDay: number,
+  anchorMonth0: number,
+  today: string,
+): string {
+  const year = Number(today.slice(0, 4));
+  const month0 = Number(today.slice(5, 7)) - 1;
+  if (frequency === "monthly") {
+    const iso = chargedIso(today.slice(0, 7), chargedDay);
+    if (iso >= today) return iso;
+    return chargedIso(shiftMonth(today.slice(0, 7), 1), chargedDay);
+  }
+  if (frequency === "yearly") {
+    const mm = String(anchorMonth0 + 1).padStart(2, "0");
+    const iso = chargedIso(`${year}-${mm}`, chargedDay);
+    if (iso >= today) return iso;
+    return chargedIso(`${year + 1}-${mm}`, chargedDay);
+  }
+  if (frequency === "quarterly") {
+    for (let i = 0; i < 9; i++) {
+      const dt = new Date(year, month0 + i, 1);
+      const y = dt.getFullYear();
+      const m0 = dt.getMonth();
+      if ((((m0 - anchorMonth0) % 3) + 3) % 3 !== 0) continue;
+      const iso = chargedIso(`${y}-${String(m0 + 1).padStart(2, "0")}`, chargedDay);
+      if (iso >= today) return iso;
+    }
+  }
+  return chargedIso(today.slice(0, 7), chargedDay);
+}
+
+/** Face amount spread over a typical month (yearly ÷ 12, quarterly ÷ 3). */
+export function monthlyEquivalentHkd(r: Recurring, rates: FxRate[]): number {
+  const hkd = hkdOfRegular(r, rates);
+  if (r.frequency === "yearly") return hkd / 12;
+  if (r.frequency === "quarterly") return hkd / 3;
+  if (r.frequency === "weekly") return (hkd * 52) / 12;
+  return hkd;
+}
+
+/** Signed income − expense of regulars that fall in `month` (not a monthly-equivalent). */
+export function regularsNetInMonth(recurring: Recurring[], rates: FxRate[], month: string): number {
+  const [y, m] = month.split("-").map(Number);
+  if (!y || !m) return 0;
+  let sum = 0;
+  for (const r of recurring) {
+    if (r.type === "miles") continue;
+    const times = regularOccurrenceCount(r, y, m - 1);
+    if (!times) continue;
+    const hkd = hkdOfRegular(r, rates) * times;
+    if (r.type === "income") sum += hkd;
+    else if (isExpenseRegular(r)) sum -= hkd;
+  }
+  return sum;
+}
+
 export function regularChargedBy(r: Recurring, asOfIso: string): boolean {
   const day = Number(asOfIso.slice(8, 10));
   if (!Number.isFinite(day) || day <= 0) return false;
@@ -136,7 +250,9 @@ export function committedOutflows(
     const dates =
       r.frequency === "monthly"
         ? [chargedIso(month, chargedDayOf(r)), chargedIso(shiftMonth(month, 1), chargedDayOf(r))]
-        : [r.nextDate];
+        : [...regularDueDatesInMonth(r, month), ...regularDueDatesInMonth(r, shiftMonth(month, 1)), r.nextDate].filter(
+            (iso, i, all) => Boolean(iso) && all.indexOf(iso) === i,
+          );
     for (const iso of dates) {
       if (iso <= today || iso > until) continue;
       if (regularSettledInMonth(r, txs, iso.slice(0, 7), iso)) continue;
@@ -168,9 +284,16 @@ export function committedOutflows(
   return sum;
 }
 
+function expenseRegularsDueOn(recurring: Recurring[], asOfIso: string): Recurring[] {
+  const month = asOfIso.slice(0, 7);
+  const [y, m] = month.split("-").map(Number);
+  if (!y || !m) return [];
+  return recurring.filter((r) => isExpenseRegular(r) && regularOccurrenceCount(r, y, m - 1) > 0);
+}
+
 export function reservedRegulars(recurring: Recurring[], rates: FxRate[], asOfIso: string): number {
   let sum = 0;
-  for (const r of monthlyExpenseRegulars(recurring)) {
+  for (const r of expenseRegularsDueOn(recurring, asOfIso)) {
     if (regularChargedBy(r, asOfIso)) continue;
     sum += Math.abs(toHkd(r.amount, r.currency, rates));
   }
@@ -179,7 +302,7 @@ export function reservedRegulars(recurring: Recurring[], rates: FxRate[], asOfIs
 
 export function realizedRegulars(recurring: Recurring[], rates: FxRate[], asOfIso: string): number {
   let sum = 0;
-  for (const r of monthlyExpenseRegulars(recurring)) {
+  for (const r of expenseRegularsDueOn(recurring, asOfIso)) {
     if (!regularChargedBy(r, asOfIso)) continue;
     sum += Math.abs(toHkd(r.amount, r.currency, rates));
   }
@@ -447,18 +570,29 @@ export function monthCashflowForecast(
   const future = month > today.slice(0, 7);
   const asOf = asOfForMonth(month, today);
 
+  const [year, monthNum] = month.split("-").map(Number);
+  const month0 = (monthNum || 1) - 1;
+
   let schedIncome = 0;
-  for (const r of monthlyIncomeRegulars(recurring)) {
+  for (const r of recurring) {
+    if (r.type !== "income") continue;
+    const times = regularOccurrenceCount(r, year, month0);
+    if (!times) continue;
     if (current && regularChargedBy(r, asOf)) continue;
     if (!current && !future) continue;
-    schedIncome += hkdOfRegular(r, rates);
+    schedIncome += hkdOfRegular(r, rates) * times;
   }
 
   let schedExpense = 0;
   if (current) {
     schedExpense = reservedRegulars(recurring, rates, asOf) + reservedAdhoc(adhoc, month, rates, asOf, txs);
   } else if (future) {
-    for (const r of monthlyExpenseRegulars(recurring)) schedExpense += hkdOfRegular(r, rates);
+    for (const r of recurring) {
+      if (!isExpenseRegular(r)) continue;
+      const times = regularOccurrenceCount(r, year, month0);
+      if (!times) continue;
+      schedExpense += hkdOfRegular(r, rates) * times;
+    }
     for (const a of adhocForMonth(adhoc, month)) {
       if (adhocSettled(a, txs, month)) continue;
       schedExpense += Math.abs(toHkd(a.amount, a.currency, rates));

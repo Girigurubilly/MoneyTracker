@@ -21,7 +21,8 @@ import {
   TextLine,
   TripSelect,
 } from "@/components/txn-composer";
-import { asOfForMonth, adhocTotal, budgetActuals, chargedDayOf, chargedIso, forecastTone, monthlyRegularsNetHkd, regularSettledInMonth, spentInMonth } from "@/lib/calc/budget";
+import { asOfForMonth, adhocTotal, budgetActuals, chargedDayOf, chargedIso, forecastTone, nextRegularDate, regularDueDatesInMonth, regularSettledInMonth, regularsNetInMonth, spentInMonth } from "@/lib/calc/budget";
+import { MONTHS_EN, MONTHS_ZH } from "@/lib/calc/deposits";
 import { WhenField } from "@/components/when-picker";
 import { effectiveAnnualTravelBudget, travelSpendYtd } from "@/lib/calc/trips";
 import { monthKey } from "@/lib/calc/ledger";
@@ -661,6 +662,13 @@ function dayPart(isoOrDay: string | number, locale: string): string {
   return locale === "zh-HK" ? `${day}日` : `Day ${day}`;
 }
 
+function monthDayPart(iso: string, locale: string): string {
+  const month0 = Number(iso.slice(5, 7)) - 1;
+  const day = Number(iso.slice(8, 10));
+  if (month0 < 0 || month0 > 11 || !Number.isFinite(day) || day <= 0) return dayPart(iso, locale);
+  return locale === "zh-HK" ? `${MONTHS_ZH[month0]}${day}日` : `${MONTHS_EN[month0]} ${day}`;
+}
+
 function freqLabel(frequency: Recurring["frequency"], t: ReturnType<typeof useT>): string {
   if (frequency === "weekly") return t.budget.freqWeekly;
   if (frequency === "quarterly") return t.budget.freqQuarterly;
@@ -677,11 +685,11 @@ export function RegularRow({ r, onEdit, showType }: { r: Recurring; onEdit: (r: 
   const addTx = useApp((s) => s.addTransaction);
   const todayIso = todayISO();
   const month = todayIso.slice(0, 7);
-  const today = Number(todayIso.slice(8, 10));
-  const day = r.frequency === "monthly" ? chargedDayOf(r) : Number(r.nextDate.slice(8, 10)) || chargedDayOf(r);
-  const settledIso = r.frequency === "monthly" ? chargedIso(month, day) : r.nextDate;
-  const posted = regularSettledInMonth(r, txs, month, settledIso);
-  const due = r.frequency === "monthly" ? day <= today : r.nextDate <= todayIso;
+  const dueDates = regularDueDatesInMonth(r, month);
+  const occursThisMonth = dueDates.length > 0;
+  const settledIso = dueDates[0] ?? r.nextDate;
+  const posted = occursThisMonth && dueDates.every((iso) => regularSettledInMonth(r, txs, month, iso));
+  const due = occursThisMonth && dueDates.some((iso) => iso <= todayIso) && !posted;
   const signed = r.type === "income" ? r.amount : r.type === "expense" || r.countsAsExpense ? -r.amount : r.amount;
   const badgeClass = posted ? "bg-success-soft text-income" : due ? "bg-watch-soft text-watch" : "bg-accent-soft text-accent";
   const badgeLabel =
@@ -702,7 +710,7 @@ export function RegularRow({ r, onEdit, showType }: { r: Recurring; onEdit: (r: 
     r.type === "income" ? t.add.income : r.type === "transfer" ? (r.countsAsExpense ? `${t.add.transfer} · ${t.add.principal}` : t.add.transfer) : t.add.expense;
 
   async function postCharge() {
-    const when = r.frequency === "monthly" ? chargedIso(month, chargedDayOf(r)) : r.nextDate <= todayIso ? r.nextDate : todayIso;
+    const when = dueDates.find((iso) => iso <= todayIso && !regularSettledInMonth(r, txs, month, iso)) ?? dueDates[0] ?? todayIso;
     await addTx({
       type: r.type,
       amount: r.amount,
@@ -730,7 +738,7 @@ export function RegularRow({ r, onEdit, showType }: { r: Recurring; onEdit: (r: 
             <div className="break-words text-sm font-medium">{pickName(locale, r.label, r.labelZh)}</div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-muted">
-                {dayPart(r.frequency === "monthly" ? day : settledIso, locale)}
+                {r.frequency === "monthly" ? dayPart(chargedDayOf(r), locale) : monthDayPart(settledIso, locale)}
                 {showType ? ` · ${kind}` : ""}
                 {acc ? ` · ${pickName(locale, acc.name, acc.nameZh)}` : ""}
                 {freq ? ` · ${freq}` : ""}
@@ -767,7 +775,7 @@ function RegularsBlock({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r: Recur
   const rows = recurring
     .filter((r) => r.type !== "miles")
     .sort((a, b) => chargedDayOf(a) - chargedDayOf(b) || a.label.localeCompare(b.label));
-  const lump = monthlyRegularsNetHkd(recurring, rates);
+  const lump = regularsNetInMonth(recurring, rates, todayISO().slice(0, 7));
   const [collapsed, setCollapsed] = useState(true);
   return (
     <div>
@@ -1369,6 +1377,10 @@ function RegularEditorBody({ initial, onClose }: { initial: Recurring | null; on
   const [principalAmt, setPrincipalAmt] = useState(alreadySplit && initial?.type === "transfer" ? String(initial.amount) : alreadySplit && mate?.type === "transfer" ? String(mate.amount) : "");
   const [interestAmt, setInterestAmt] = useState(alreadySplit && initial?.type === "expense" ? String(initial.amount) : alreadySplit && mate?.type === "expense" ? String(mate.amount) : "");
   const [day, setDay] = useState(String(initial ? chargedDayOf(initial) : 1));
+  const [frequency, setFrequency] = useState<Recurring["frequency"]>(initial?.frequency ?? "monthly");
+  const [anchorMonth, setAnchorMonth] = useState(
+    String(initial?.nextDate ? Number(initial.nextDate.slice(5, 7)) : Number(todayISO().slice(5, 7))),
+  );
   const [accountId, setAccountId] = useState(initial?.accountId ?? moneyAccounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(initial?.toAccountId ?? defaultMortgageAccountId(accounts) ?? "");
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
@@ -1391,7 +1403,9 @@ function RegularEditorBody({ initial, onClose }: { initial: Recurring | null; on
   async function save() {
     const n = name.trim();
     const d = Math.min(31, Math.max(1, Number(day) || 1));
-    const next = `2026-08-${String(d).padStart(2, "0")}`;
+    const freq: Recurring["frequency"] = showSplit && splitMortgage ? "monthly" : frequency;
+    const month0 = Math.min(11, Math.max(0, (Number(anchorMonth) || 1) - 1));
+    const next = nextRegularDate(freq, d, month0, todayISO());
     if (showSplit && splitMortgage) {
       const p = resolveAmountInput(principalAmt);
       const i = resolveAmountInput(interestAmt);
@@ -1411,7 +1425,7 @@ function RegularEditorBody({ initial, onClose }: { initial: Recurring | null; on
         toAccountId: dest,
         destAmount: autoDestAmount(p, currency, destCcy, rates) || p,
         categoryId: pCat?.id,
-        frequency: initial?.frequency && initial.frequency !== "monthly" ? initial.frequency : "monthly",
+        frequency: freq,
         nextDate: next,
         chargedDay: d,
         living: true,
@@ -1427,7 +1441,7 @@ function RegularEditorBody({ initial, onClose }: { initial: Recurring | null; on
         currency,
         accountId,
         categoryId: iCat?.id,
-        frequency: initial?.frequency && initial.frequency !== "monthly" ? initial.frequency : "monthly",
+        frequency: freq,
         nextDate: next,
         chargedDay: d,
         living: true,
@@ -1458,7 +1472,7 @@ function RegularEditorBody({ initial, onClose }: { initial: Recurring | null; on
         toAccountId: ruled.toAccountId,
         destAmount: ruled.destAmount,
         categoryId: ruled.categoryId,
-        frequency: initial?.frequency && initial.frequency !== "monthly" ? initial.frequency : "monthly",
+        frequency: freq,
         nextDate: next,
         chargedDay: d,
         living,
@@ -1592,6 +1606,37 @@ function RegularEditorBody({ initial, onClose }: { initial: Recurring | null; on
           <LineRow label={t.add.principal} amount={principalAmt} currency={currency} active={field === "principal"} onFocusAmount={() => setField("principal")} />
           <LineRow label={t.add.interest} amount={interestAmt} currency={currency} active={field === "interest"} onFocusAmount={() => setField("interest")} />
           <AccountLine accounts={accounts} value={toAccountId} onChange={setToAccountId} placeholder={t.add.mortgageTo} />
+        </>
+      ) : null}
+      {!(showSplit && splitMortgage) ? (
+        <>
+          <SelectLine
+            label={t.budget.frequency}
+            value={frequency}
+            onChange={(v) => setFrequency(v as Recurring["frequency"])}
+            options={[
+              { id: "monthly", label: t.budget.freqMonthly },
+              { id: "quarterly", label: t.budget.freqQuarterly },
+              { id: "yearly", label: t.budget.freqYearly },
+              ...(frequency === "weekly" ? [{ id: "weekly" as const, label: t.budget.freqWeekly }] : []),
+            ]}
+          />
+          {frequency === "quarterly" || frequency === "yearly" ? (
+            <>
+              <SelectLine
+                label={t.budget.chargedMonth}
+                value={String(Number(anchorMonth) || Number(todayISO().slice(5, 7)))}
+                onChange={setAnchorMonth}
+                options={(locale === "zh-HK" ? MONTHS_ZH : MONTHS_EN).map((label, i) => ({
+                  id: String(i + 1),
+                  label,
+                }))}
+              />
+              <p className="px-4 py-2 text-xs leading-5 text-muted">
+                {frequency === "quarterly" ? t.budget.freqQuarterlyHint : t.budget.freqYearlyHint}
+              </p>
+            </>
+          ) : null}
         </>
       ) : null}
       <SelectLine label={t.budget.chargedDay} value={day} onChange={setDay} options={Array.from({ length: 31 }, (_, i) => ({ id: String(i + 1), label: String(i + 1) }))} />

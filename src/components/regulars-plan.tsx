@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { RegularEditor, RegularRow } from "@/components/budget";
 import { ScreenHeader } from "@/components/shared";
-import { chargedDayOf, hkdOfRegular, monthlyRegularsNetHkd } from "@/lib/calc/budget";
-import { money } from "@/lib/format";
+import { chargedDayOf, hkdOfRegular, regularOccurrenceCount, regularsNetInMonth } from "@/lib/calc/budget";
+import { money, todayISO } from "@/lib/format";
 import type { Recurring } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
@@ -25,9 +25,14 @@ export function RegularsPlanPage() {
   const income = rows.filter((r) => r.type === "income");
   const expense = rows.filter((r) => r.type === "expense" || r.countsAsExpense);
   const transfer = rows.filter((r) => r.type === "transfer" && !r.countsAsExpense);
-  const incomeHkd = income.filter((r) => r.frequency === "monthly").reduce((sum, r) => sum + hkdOfRegular(r, rates), 0);
-  const expenseHkd = expense.filter((r) => r.frequency === "monthly").reduce((sum, r) => sum + hkdOfRegular(r, rates), 0);
-  const net = monthlyRegularsNetHkd(rows, rates);
+  const month = todayISO().slice(0, 7);
+  const year = Number(month.slice(0, 4));
+  const month0 = Number(month.slice(5, 7)) - 1;
+  const occurring = (list: Recurring[]) =>
+    list.reduce((sum, r) => sum + hkdOfRegular(r, rates) * regularOccurrenceCount(r, year, month0), 0);
+  const incomeHkd = occurring(income);
+  const expenseHkd = occurring(expense);
+  const net = regularsNetInMonth(rows, rates, month);
 
   function section(title: string, list: Recurring[], empty: string) {
     return (
@@ -59,7 +64,7 @@ export function RegularsPlanPage() {
       />
       <p className="rt-enter px-5 pb-2 text-xs leading-5 text-muted">{t.budget.regularsPlanHint}</p>
       <div className="mx-4 mt-2 rounded-xl bg-elevated px-4 py-3">
-        <div className="text-xs text-muted">{t.budget.monthlyRegulars}</div>
+        <div className="text-xs text-muted">{t.budget.regularsThisMonth}</div>
         <div className={cn("mt-1 text-2xl font-semibold tabular-nums", net > 0 ? "text-income" : net < 0 ? "text-expense" : "")}>
           {money(net, "HKD", { sign: true })}
         </div>

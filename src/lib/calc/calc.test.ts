@@ -7,6 +7,9 @@ import {
   realizedRegulars,
   adhocTotal,
   monthlyRegularsNetHkd,
+  nextRegularDate,
+  regularOccurrenceCount,
+  regularsNetInMonth,
   budgetActuals,
   monthCashflowForecast,
   forecastTone,
@@ -217,6 +220,63 @@ describe("budget formulas", () => {
       rec({ id: "miles", type: "miles", amount: 100, chargedDay: 15 }),
     ];
     assert.equal(monthlyRegularsNetHkd(recurring, []), 11_000);
+  });
+
+  it("nextRegularDate uses charged day and the quarterly or yearly anchor month", () => {
+    assert.equal(nextRegularDate("monthly", 15, 0, "2026-12-03"), "2026-12-15");
+    assert.equal(nextRegularDate("monthly", 15, 0, "2026-12-20"), "2027-01-15");
+    assert.equal(nextRegularDate("yearly", 20, 4, "2026-12-03"), "2027-05-20");
+    assert.equal(nextRegularDate("yearly", 15, 11, "2026-12-03"), "2026-12-15");
+    assert.equal(nextRegularDate("quarterly", 10, 2, "2026-12-03"), "2026-12-10");
+    assert.equal(nextRegularDate("quarterly", 10, 2, "2026-12-20"), "2027-03-10");
+  });
+
+  it("regularsNetInMonth includes quarterly and yearly items only in their months", () => {
+    const recurring: Recurring[] = [
+      rec({ id: "salary", type: "income", amount: 20_000, chargedDay: 28 }),
+      rec({ id: "rent", type: "expense", amount: 8_000, chargedDay: 1 }),
+      rec({
+        id: "bonus",
+        type: "income",
+        amount: 8_000,
+        chargedDay: 20,
+        frequency: "yearly",
+        nextDate: "2026-05-20",
+      }),
+      rec({
+        id: "levy",
+        type: "expense",
+        amount: 3_000,
+        chargedDay: 10,
+        frequency: "quarterly",
+        nextDate: "2026-03-10",
+      }),
+    ];
+    assert.equal(regularOccurrenceCount(recurring[2], 2027, 4), 1);
+    assert.equal(regularOccurrenceCount(recurring[2], 2027, 5), 0);
+    assert.equal(regularOccurrenceCount(recurring[3], 2026, 11), 1);
+    assert.equal(regularOccurrenceCount(recurring[3], 2027, 2), 1);
+    assert.equal(regularsNetInMonth(recurring, [], "2026-05"), 20_000 - 8_000 + 8_000);
+    assert.equal(regularsNetInMonth(recurring, [], "2026-12"), 20_000 - 8_000 - 3_000);
+    assert.equal(regularsNetInMonth(recurring, [], "2026-11"), 20_000 - 8_000);
+  });
+
+  it("reserved helpers include a yearly expense due later this month", () => {
+    const recurring: Recurring[] = [
+      rec({
+        id: "tax",
+        type: "expense",
+        amount: 5_000,
+        chargedDay: 20,
+        frequency: "yearly",
+        nextDate: "2026-08-20",
+      }),
+    ];
+    assert.equal(reservedRegulars(recurring, [], "2026-08-15"), 5_000);
+    assert.equal(realizedRegulars(recurring, [], "2026-08-15"), 0);
+    assert.equal(reservedRegulars(recurring, [], "2026-08-21"), 0);
+    assert.equal(realizedRegulars(recurring, [], "2026-08-21"), 5_000);
+    assert.equal(reservedRegulars(recurring, [], "2026-07-15"), 0);
   });
 });
 

@@ -51,7 +51,7 @@ import { applyHoldingBalances, assignHoldingBook, mergeHoldings, parseHoldingsFi
 import { extractPromoDeposits, migrateBalanceBasis } from "@/lib/calc/fc-baseline";
 import { clearHoldingMoveCache, fetchHoldingQuotes, inferredQuoteCurrency, quoteKey, quoteToCurrency } from "@/lib/quotes";
 import { chargedDayOf, chargedIso, inferLivingRegular, isExpenseRegular } from "@/lib/calc/budget";
-import { emptyYearlyPlan, monthSpendCapOnOpen } from "@/lib/calc/deposits";
+import { applyYearlyDefaultsToPlans, emptyYearlyPlan, monthSpendCapOnOpen } from "@/lib/calc/deposits";
 import { isMortgageInterestCategory, isMortgagePrincipalCategory, missingMortgageLeaf, travelCategoryPatch, travelThemedIds } from "@/lib/categories";
 import { accountsInGroup, countCashInNetWorth, nextSortOrder } from "@/lib/accounts";
 import { applyTxRules } from "@/lib/tx-rules";
@@ -1597,15 +1597,11 @@ export const useApp = create<AppState>((set, get) => ({
     });
   },
   setYearlyDefaultsYear: async (year, defaults) => {
-    const plans = [...get().yearlyPlans];
-    for (let m = 0; m < 12; m++) {
-      const id = `${year}-${String(m + 1).padStart(2, "0")}`;
-      const prev = plans.find((p) => p.id === id) ?? emptyYearlyPlan(id);
-      const next = { ...prev, salary: defaults.salary, expense: defaults.expense };
-      await idb().yearlyPlans.put(next);
-      const idx = plans.findIndex((p) => p.id === id);
-      if (idx >= 0) plans[idx] = next;
-      else plans.push(next);
+    const plans = applyYearlyDefaultsToPlans(get().yearlyPlans, year, defaults);
+    const prefix = `${year}-`;
+    for (const plan of plans) {
+      if (!plan.id.startsWith(prefix)) continue;
+      await idb().yearlyPlans.put(plan);
     }
     set({ yearlyPlans: plans });
   },

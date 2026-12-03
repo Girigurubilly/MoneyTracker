@@ -13,7 +13,7 @@ import type {
 import { ACCOUNT_TYPE_OPTIONS } from "../types.ts";
 import { toHkd } from "./fx.ts";
 import { cashflowSide } from "./ledger.ts";
-import { monthFlow } from "./budget.ts";
+import { isExpenseRegular, monthFlow, monthlyEquivalentHkd } from "./budget.ts";
 import { investableNow, netWorthNow, periodNetWorthPoints, countsInNetWorth } from "./networth.ts";
 import { depositsOutsideBalances } from "./deposits.ts";
 import { todayISO } from "../format.ts";
@@ -269,10 +269,9 @@ export function buildAssetBrief(input: {
   let recIncome = 0;
   let recExpense = 0;
   for (const r of input.recurring ?? []) {
-    if (r.frequency !== "monthly") continue;
-    const hkd = Math.abs(toHkd(r.amount, r.currency, input.rates));
+    const hkd = monthlyEquivalentHkd(r, input.rates);
     if (r.type === "income") recIncome += hkd;
-    else recExpense += hkd;
+    else if (isExpenseRegular(r)) recExpense += hkd;
   }
 
   const m = input.mortgage;

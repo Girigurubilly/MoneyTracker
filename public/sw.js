@@ -1,5 +1,5 @@
 /* HK Life Money — offline fallback. Network first so a new version is what you see. */
-const CACHE = "hk-life-money-shell-v52";
+const CACHE = "hk-life-money-shell-v53";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
