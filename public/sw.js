@@ -1,19 +1,28 @@
-/* HK Life Money — offline fallback. Network first so a new version is what you see. */
-const CACHE = "hk-life-money-shell-v58";
+/* HK Life Money — keep the last opened copy so the app starts with no signal. */
+const CACHE = "hk-life-money-runtime";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => {
-      const scope = self.registration.scope;
-      return cache.addAll([scope, new URL("index.html", scope).href]).catch(() => undefined);
-    }),
-  );
+  event.waitUntil(saveShell());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    (async () => {
+      const dest = await caches.open(CACHE);
+      const keys = await caches.keys();
+      for (const key of keys) {
+        if (key === CACHE) continue;
+        const old = await caches.open(key);
+        for (const req of await old.keys()) {
+          if (await dest.match(req)) continue;
+          const res = await old.match(req);
+          if (res) await dest.put(req, res);
+        }
+        await caches.delete(key);
+      }
+      await self.clients.claim();
+    })(),
   );
 });
 
@@ -25,31 +34,63 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.includes("accounts.google") || url.hostname.includes("googleapis")) return;
 
   if (req.mode === "navigate") {
-    // Network first; SPA fallback to cached index.html for deep links when offline.
-    // Shell assets are cloned once on install — do not re-put on every navigation.
-    event.respondWith(
-      fetch(req, { cache: "no-store" }).catch(async () => {
-        const cache = await caches.open(CACHE);
-        return (
-          (await cache.match(new URL("index.html", self.registration.scope))) ||
-          (await cache.match(self.registration.scope)) ||
-          (await cache.match(req)) ||
-          Response.error()
-        );
-      }),
-    );
+    event.respondWith(page(req));
     return;
   }
-
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res.ok && res.type === "basic") {
-          const copy = res.clone();
-          void caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      })
-      .catch(async () => (await caches.match(req)) || Response.error()),
-  );
+  event.respondWith(asset(req));
 });
+
+async function saveShell() {
+  const cache = await caches.open(CACHE);
+  const scope = self.registration.scope;
+  await Promise.all([cache.add(new URL("index.html", scope)).catch(() => undefined), cache.add(scope).catch(() => undefined)]);
+}
+
+async function page(req) {
+  const cache = await caches.open(CACHE);
+  const index = new URL("index.html", self.registration.scope);
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) {
+      await put(cache, req, res.clone());
+      await put(cache, index, res.clone());
+      await put(cache, self.registration.scope, res.clone());
+    }
+    return res;
+  } catch {
+    return (
+      (await cache.match(req)) ||
+      (await cache.match(index)) ||
+      (await cache.match(self.registration.scope)) ||
+      Response.error()
+    );
+  }
+}
+
+async function asset(req) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(req);
+  const pull = fetch(req)
+    .then(async (res) => {
+      if (res && res.ok && res.type === "basic") await put(cache, req, res.clone());
+      return res;
+    })
+    .catch(() => null);
+  if (hit) {
+    void pull;
+    return hit;
+  }
+  const res = await pull;
+  return res || Response.error();
+}
+
+async function put(cache, key, res) {
+  if (!res || !res.ok) return;
+  if (!res.redirected) {
+    await cache.put(key, res);
+    return;
+  }
+  const headers = new Headers(res.headers);
+  headers.delete("content-encoding");
+  await cache.put(key, new Response(await res.blob(), { status: 200, statusText: "OK", headers }));
+}
