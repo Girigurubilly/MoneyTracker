@@ -458,6 +458,14 @@ html[data-theme="explorer"] {
 .budget-hero + * {
   margin-top: 1rem;
 }
+html[data-theme="dark"] .budget-hero {
+  background: linear-gradient(160deg, #10161c, #182028);
+  color: var(--color-foreground);
+}
+html[data-theme="dark"] .budget-hero-muted,
+html[data-theme="dark"] .budget-hero .text-faint {
+  color: color-mix(in srgb, var(--color-foreground) 68%, transparent);
+}
 .budget-hero-muted {
   color: color-mix(in srgb, var(--color-on-accent) 78%, transparent);
 }
