@@ -1,6 +1,6 @@
 import { assetUrl } from "./base";
 
-export const THEME_IDS = ["normal", "dark", "mist", "ink", "pinky", "anime", "cyberpunk", "shiba", "cat", "panda", "hongkong"] as const;
+export const THEME_IDS = ["normal", "explorer", "dark", "mist", "ink", "pinky", "anime", "cyberpunk", "shiba", "cat", "panda", "hongkong"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
 export const FONT_IDS = ["theme", "system", "nunito", "zen-maru", "rajdhani", "noto", "serif"] as const;
@@ -106,6 +106,7 @@ export const THEME_PRESETS: Record<
   Record<ThemeColorKey, string>
 > = {
   normal: { background: "#f2f2f7", foreground: "#1c1c1e", elevated: "#ffffff", muted: "#8e8e93", accent: "#007aff", income: "#248a3d", expense: "#d70015", line: "#e5e5ea", onAccent: "#ffffff", chart: "#30d158" },
+  explorer: { background: "#f6f1e7", foreground: "#133a36", elevated: "#ffffff", muted: "#5b6663", accent: "#005d63", income: "#2e8b57", expense: "#c2262e", line: "#e4dccb", onAccent: "#ffffff", chart: "#e8b04a" },
   dark: { background: "#1e252c", foreground: "#f4f7f8", elevated: "#3c4a59", muted: "#c5ced6", accent: "#2ec9be", income: "#c6e15a", expense: "#e15b6c", line: "#4a535e", onAccent: "#102226", chart: "#2ad4c4" },
   mist: { background: "#e4eef0", foreground: "#1c2a33", elevated: "#f7fbfa", muted: "#4a6264", accent: "#147a56", income: "#165684", expense: "#c4475a", line: "#d3e3e4", onAccent: "#ffffff", chart: "#7dce9a" },
   ink: { background: "#ece8f2", foreground: "#161616", elevated: "#f8f6fb", muted: "#7d7886", accent: "#c6ee55", income: "#1f7a46", expense: "#c45d62", line: "#e3deea", onAccent: "#161616", chart: "#1f7a46" },

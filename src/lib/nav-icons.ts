@@ -13,7 +13,7 @@ const BASE: Record<NavSlot, CategoryIconName> = {
 };
 
 export function defaultNavIcons(theme: ThemeId): Record<NavSlot, CategoryIconName> {
-  if (theme === "shiba") return { ...BASE, today: "paw", assets: "bone", budget: "heart", reports: "home" };
+  if (theme === "explorer") return { ...BASE, today: "sun", assets: "map", budget: "luggage", reports: "plane" };
   if (theme === "cat") return { ...BASE, today: "cat", assets: "fish", budget: "heart", reports: "home" };
   if (theme === "panda") return { ...BASE, today: "leaf", assets: "tree", budget: "clover", reports: "sprout" };
   if (theme === "hongkong") return { ...BASE, today: "landmark", assets: "sailboat", budget: "pie", reports: "bars" };

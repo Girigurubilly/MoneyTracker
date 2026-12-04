@@ -415,6 +415,59 @@ html[data-theme="ink"] {
   --color-chart-8: #d46a3a;
 }
 
+html[data-theme="explorer"] {
+  color-scheme: light;
+  --font-sans: Nunito, ui-rounded, "Hiragino Maru Gothic ProN", "PingFang HK", "Noto Sans TC", system-ui, sans-serif;
+  --font-display: Nunito, ui-rounded, "Hiragino Maru Gothic ProN", "PingFang HK", "Noto Sans TC", system-ui, sans-serif;
+  --color-background: #f6f1e7;
+  --color-foreground: #133a36;
+  --color-elevated: #ffffff;
+  --color-muted: #5b6663;
+  --color-faint: #8a8478;
+  --color-line: #e4dccb;
+  --color-accent: #005d63;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #d7ebe8;
+  --color-income: #2e8b57;
+  --color-expense: #c2262e;
+  --color-success-soft: #e3f2e9;
+  --color-expense-soft: #fbe4e4;
+  --color-watch: #8a5a10;
+  --color-watch-soft: #fff7e6;
+  --color-ring-track: #efe7d6;
+  --color-chart-1: #e8b04a;
+  --color-chart-2: #0b7a7f;
+  --color-chart-3: #2e8b57;
+  --color-chart-4: #c2262e;
+  --color-chart-5: #c98f2a;
+  --color-chart-6: #6fa3a0;
+  --color-chart-7: #f3cf96;
+  --color-chart-8: #133a36;
+}
+
+.budget-hero {
+  background: linear-gradient(150deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 68%, white));
+  color: var(--color-on-accent);
+}
+.budget-hero-muted {
+  color: color-mix(in srgb, var(--color-on-accent) 78%, transparent);
+}
+.budget-pill {
+  background: color-mix(in srgb, var(--color-on-accent) 16%, transparent);
+}
+.budget-tile-hot {
+  background: color-mix(in srgb, var(--color-chart-1) 28%, var(--color-elevated));
+  color: var(--color-foreground);
+}
+.budget-tile {
+  background: color-mix(in srgb, var(--color-line) 72%, var(--color-elevated));
+}
+.budget-cta {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--color-accent) 55%, black);
+}
+
 html[data-wallpaper="theme"] .app-shell::before,
 html[data-wallpaper="custom"] .app-shell::before {
   content: "";
@@ -660,6 +713,7 @@ html[data-theme="anime"]:not([data-depth]),
 html[data-theme="shiba"]:not([data-depth]),
 html[data-theme="cat"]:not([data-depth]),
 html[data-theme="panda"]:not([data-depth]),
+html[data-theme="explorer"]:not([data-depth]),
 html[data-depth="soft"] {
   --card-shadow: 0 10px 28px rgb(28 40 48 / 0.08);
 }

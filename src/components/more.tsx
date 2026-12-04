@@ -818,6 +818,7 @@ export function AppearancePage() {
   const resetCustomColors = useUi((s) => s.resetCustomColors);
   const labels: Record<ThemeId, string> = {
     normal: t.more.themeNormal,
+    explorer: t.more.themeExplorer,
     dark: t.more.themeDark,
     pinky: t.more.themePinky,
     anime: t.more.themeAnime,
