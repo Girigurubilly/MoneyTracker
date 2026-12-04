@@ -1,5 +1,5 @@
 import { ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, MapPinned, Plus, Search, Wallet } from "lucide-react";
-import { Hairline, InfoButton, ProgressRing, SectionLabel, TransactionRow } from "@/components/shared";
+import { Hairline, InfoButton, ProgressRing, TransactionRow } from "@/components/shared";
 import { AmountWithHkd } from "@/components/currency-field";
 import { dateRangeLabel, longDate, mdLabel, money, monthGrid, monthTitle, shiftMonth, todayISO, weekdayLabels } from "@/lib/format";
 import { pickName } from "@/lib/i18n";
@@ -38,14 +38,14 @@ export function TodayScreen() {
 
   return (
     <div className="flex min-h-[calc(100dvh-4.25rem)] flex-col rail:min-h-dvh">
-      <header className="px-4 pb-2 pt-[max(0.9rem,env(safe-area-inset-top))] short:pb-1 short:pt-[max(0.4rem,env(safe-area-inset-top))]">
+      <header className="budget-hero px-4 pb-4 pt-[max(0.7rem,env(safe-area-inset-top))] short:pb-2 short:pt-[max(0.35rem,env(safe-area-inset-top))]">
         <div className="flex items-end justify-between gap-2">
-          <h1 className="whitespace-nowrap text-3xl font-semibold tracking-tight short:text-2xl">{monthTitle(selected, locale)}</h1>
+          <h1 className="whitespace-nowrap text-3xl font-extrabold tracking-tight short:text-2xl">{monthTitle(selected, locale)}</h1>
           <div className="mb-0.5 flex shrink-0 items-center">
             <button
               type="button"
               onClick={() => setLocale(locale === "zh-HK" ? "en" : "zh-HK")}
-              className="tr-press grid size-11 place-items-center text-sm font-medium text-accent"
+              className="tr-press grid size-11 place-items-center text-sm font-bold"
               aria-label={t.more.language}
             >
               {locale === "zh-HK" ? "繁" : "EN"}
@@ -59,18 +59,18 @@ export function TodayScreen() {
           </div>
         </div>
         <div className="mt-1 flex items-center justify-center">
-          <button type="button" aria-label={t.today.prevMonth} onClick={() => setSelected(shiftMonth(selected, -1))} className="tr-press grid size-11 place-items-center text-accent">
+          <button type="button" aria-label={t.today.prevMonth} onClick={() => setSelected(shiftMonth(selected, -1))} className="tr-press grid size-11 place-items-center">
             <ChevronLeft className="size-6" />
           </button>
           <button
             type="button"
             onClick={() => setSelected(today)}
             disabled={onThisMonth}
-            className={cn("tr-press min-w-16 text-center text-sm font-medium", onThisMonth ? "text-faint" : "text-accent")}
+            className={cn("tr-press min-w-16 text-center text-sm font-bold", onThisMonth && "budget-hero-muted")}
           >
             {t.today.jumpToday}
           </button>
-          <button type="button" aria-label={t.today.nextMonth} onClick={() => setSelected(shiftMonth(selected, 1))} className="tr-press grid size-11 place-items-center text-accent">
+          <button type="button" aria-label={t.today.nextMonth} onClick={() => setSelected(shiftMonth(selected, 1))} className="tr-press grid size-11 place-items-center">
             <ChevronRight className="size-6" />
           </button>
         </div>
@@ -242,7 +242,7 @@ function TodayBody({ covering }: { covering: Trip[] }) {
         </div>
       ) : null}
       <div className="today-spread-cal">
-      <div className="rt-enter mx-4 mb-4 rounded-xl bg-elevated px-2 py-3 short:mb-2 short:py-1.5">
+      <div className="rt-enter mx-4 mb-4 mt-4 rounded-xl bg-elevated px-2 py-3 short:mb-2 short:mt-3 short:py-1.5">
           <div className="grid grid-cols-7 text-center text-xs text-muted">
             {weekdays.map((w) => (
               <div key={w} className="py-1">
@@ -280,7 +280,7 @@ function TodayBody({ covering }: { covering: Trip[] }) {
       {kid ? null : (
       <button
         type="button"
-        className="tr-press mx-4 mb-2 flex min-h-11 w-[calc(100%-2rem)] items-center justify-center gap-1 text-sm font-medium text-accent"
+        className="tr-press mx-4 mb-2 flex min-h-11 w-[calc(100%-2rem)] items-center justify-center gap-1 text-xs font-bold uppercase tracking-wide text-accent"
         onClick={() => setShowSummary((v) => !v)}
       >
         {showSummary ? t.today.hideSummary : t.today.showSummary}
@@ -314,9 +314,8 @@ function TodayBody({ covering }: { covering: Trip[] }) {
       ) : null}
       {onThisMonth ? (
         <>
-          <SectionLabel>{t.today.goals}</SectionLabel>
-          <Hairline />
-          <Link to="/budget" className="tr-press flex w-full items-center gap-3 px-5 py-3.5 text-left">
+          <h2 className="px-5 pb-2 pt-2 text-[15px] font-extrabold uppercase tracking-wide text-accent">{t.today.goals}</h2>
+          <Link to="/budget" className="tr-press mx-4 mb-2 flex items-center gap-3 rounded-xl bg-elevated px-4 py-3.5 text-left">
             <span className="relative">
               <ProgressRing value={target ? spentNow / target : 0} size={40} stroke={3} tone={ringTone} draw />
               <span className={cn("pointer-events-none absolute inset-0 grid place-items-center", ringTone === "expense" ? "text-expense" : ringTone === "watch" ? "text-watch" : "text-income")}>
@@ -334,14 +333,13 @@ function TodayBody({ covering }: { covering: Trip[] }) {
               <span className="block text-lg font-semibold tabular-nums">{money(spentNow, "HKD")}</span>
             </span>
           </Link>
-          <Hairline />
         </>
       ) : null}
       </div>
 
       <div className="today-spread-day">
       <div className="rt-enter-delay flex items-baseline justify-between gap-3 px-5 pb-1 pt-5 short:pt-2">
-        <h2 className="text-sm font-medium text-muted">{t.today.dayTx}</h2>
+        <h2 className="text-[15px] font-extrabold uppercase tracking-wide text-accent">{t.today.dayTx}</h2>
         {paid.length ? (
           <span className={cn("text-sm font-semibold tabular-nums", dayNet > 0 ? "text-income" : dayNet < 0 ? "text-expense" : "text-muted")}>
             {money(dayNet, "HKD", { sign: true })}
@@ -366,7 +364,7 @@ function TodayBody({ covering }: { covering: Trip[] }) {
           <button
             type="button"
             onClick={() => openAdd("expense")}
-            className="tr-press mt-3 inline-flex h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
+            className="tr-press mt-3 inline-flex h-[52px] items-center justify-center rounded-[18px] budget-cta px-5 text-sm font-bold uppercase tracking-wide"
           >
             {t.today.addOne}
           </button>
@@ -391,7 +389,7 @@ function TodayBody({ covering }: { covering: Trip[] }) {
             className="flex min-h-11 w-full items-center gap-2 px-5 pt-5 text-left"
           >
             <ChevronDown className={cn("size-4 shrink-0 text-faint motion-safe:transition-transform motion-safe:duration-200", !scheduleOpen && "-rotate-90")} />
-            <span className="text-sm font-medium text-muted">{t.today.monthPlanned}</span>
+            <span className="text-[15px] font-extrabold uppercase tracking-wide text-accent">{t.today.monthPlanned}</span>
           </button>
           {scheduleOpen ? (
             <>
