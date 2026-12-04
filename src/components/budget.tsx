@@ -99,7 +99,7 @@ export function BudgetScreen() {
   return (
     <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-foreground">
       <header className="budget-hero relative overflow-hidden px-[18px] pb-5 pt-[max(0.7rem,env(safe-area-inset-top))]">
-        <div className="pointer-events-none absolute -right-16 -top-8 size-56 rounded-full bg-white/10" />
+        <div className="pointer-events-none absolute -right-16 -top-8 size-56 rounded-full bg-foreground/10" />
         <div className="relative flex items-center justify-between gap-3">
           <span className="budget-hero-muted text-[13px] font-bold uppercase tracking-[0.16em]">{t.budget.title}</span>
           <InfoButton k="cap" />
@@ -120,7 +120,7 @@ export function BudgetScreen() {
       </header>
 
       <div className="page-spread">
-      <section className="rt-enter mx-4 mt-4 rounded-[20px] bg-white px-4 py-4 shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
+      <section className="rt-enter mx-4 mt-4 rounded-xl bg-elevated px-4 py-4">
         {monthCap > 0 ? (
           <>
             <button
@@ -131,9 +131,9 @@ export function BudgetScreen() {
               <span>
                 {t.budget.spent} <span className="tabular-nums font-semibold text-foreground">{money(monthSpent, "HKD")}</span>
               </span>
-              <span className="text-[#c9c0b0]">/</span>
+              <span className="text-faint">/</span>
               <span className="tabular-nums">{money(monthCap, "HKD")}</span>
-              <Pencil className="size-3 text-[#c9c0b0]" aria-label={t.budget.editCap} />
+              <Pencil className="size-3 text-faint" aria-label={t.budget.editCap} />
             </button>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-ring-track">
               <div className="flex h-full w-full">
@@ -239,7 +239,7 @@ export function BudgetScreen() {
         }
       />
       {categoryActuals.length === 0 ? (
-        <div className="mx-4 rounded-[20px] bg-white px-4 py-5 text-center shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
+        <div className="mx-4 rounded-xl bg-elevated px-4 py-5 text-center">
           <p className="text-sm text-muted">{t.budget.catEmpty}</p>
           <button
             type="button"
@@ -266,7 +266,7 @@ export function BudgetScreen() {
       )}
 
       {kid ? null : (
-        <Link to="/reports/travel" className="tr-press mx-4 mt-3 block rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
+        <Link to="/reports/travel" className="tr-press mx-4 mt-3 block rounded-xl bg-elevated px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">{t.budget.annualTravel}</span>
             <span className="flex items-center gap-1 text-xs text-muted">
@@ -880,7 +880,7 @@ function AdhocBlock({
         }
       />
       {rows.length === 0 ? (
-        <div className="mx-4 rounded-[20px] bg-white px-4 py-5 text-center shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
+        <div className="mx-4 rounded-xl bg-elevated px-4 py-5 text-center">
           <p className="text-sm text-muted">{t.budget.adhocHint}</p>
           <button
             type="button"

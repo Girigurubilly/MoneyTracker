@@ -462,9 +462,17 @@ html[data-theme="dark"] .budget-hero {
   background: linear-gradient(160deg, #10161c, #182028);
   color: var(--color-foreground);
 }
+html[data-theme="dark"] .budget-hero > .pointer-events-none {
+  display: none;
+}
 html[data-theme="dark"] .budget-hero-muted,
 html[data-theme="dark"] .budget-hero .text-faint {
   color: color-mix(in srgb, var(--color-foreground) 68%, transparent);
+}
+html[data-theme="dark"] .budget-tile,
+html[data-theme="dark"] .budget-tile-hot {
+  background: color-mix(in srgb, var(--color-background) 62%, var(--color-elevated));
+  color: var(--color-foreground);
 }
 .budget-hero-muted {
   color: color-mix(in srgb, var(--color-on-accent) 78%, transparent);
