@@ -449,6 +449,15 @@ html[data-theme="explorer"] {
   background: linear-gradient(150deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 68%, white));
   color: var(--color-on-accent);
 }
+.budget-hero .text-accent {
+  color: inherit;
+}
+.budget-hero .text-faint {
+  color: color-mix(in srgb, var(--color-on-accent) 72%, transparent);
+}
+.budget-hero + * {
+  margin-top: 1rem;
+}
 .budget-hero-muted {
   color: color-mix(in srgb, var(--color-on-accent) 78%, transparent);
 }

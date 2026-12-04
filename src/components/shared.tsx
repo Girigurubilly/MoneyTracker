@@ -26,9 +26,9 @@ export function ScreenHeader({
 }) {
   if (backTo || onBack) {
     return (
-      <header className="relative flex items-center justify-between px-2 pb-2 pt-[max(0.4rem,env(safe-area-inset-top))] short:pb-1">
+      <header className="budget-hero relative flex items-center justify-between px-2 pb-3 pt-[max(0.45rem,env(safe-area-inset-top))] short:pb-2">
         <BackControl backTo={backTo} onBack={onBack} />
-        <h1 className="absolute left-1/2 max-w-[58%] -translate-x-1/2 truncate text-center text-lg font-semibold tracking-tight">
+        <h1 className="absolute left-1/2 max-w-[58%] -translate-x-1/2 truncate text-center text-base font-extrabold tracking-tight">
           {title}
         </h1>
         <div className="flex min-h-11 min-w-11 items-center justify-end pr-2">{right}</div>
@@ -36,8 +36,8 @@ export function ScreenHeader({
     );
   }
   return (
-    <header className="flex items-end justify-between px-5 pb-3 pt-[max(0.9rem,env(safe-area-inset-top))] short:pb-1.5 short:pt-[max(0.4rem,env(safe-area-inset-top))]">
-      <h1 className={cn("font-semibold tracking-tight", large ? "text-3xl short:text-2xl" : "text-xl")}>{title}</h1>
+    <header className="budget-hero flex items-end justify-between px-5 pb-4 pt-[max(0.7rem,env(safe-area-inset-top))] short:pb-2 short:pt-[max(0.35rem,env(safe-area-inset-top))]">
+      <h1 className={cn("font-extrabold tracking-tight", large ? "text-3xl short:text-2xl" : "text-xl")}>{title}</h1>
       {right}
     </header>
   );
@@ -50,7 +50,7 @@ function BackControl({ backTo, onBack }: { backTo?: string; onBack?: () => void 
     <button
       type="button"
       aria-label={t.common.back}
-      className="grid size-11 shrink-0 place-items-center text-accent"
+      className="grid size-11 shrink-0 place-items-center"
       onClick={() => {
         if (onBack) {
           onBack();
@@ -71,7 +71,7 @@ export function Hairline() {
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
-  return <h2 className="px-5 pb-1 pt-5 text-sm font-medium text-muted">{children}</h2>;
+  return <h2 className="px-5 pb-2 pt-5 text-[15px] font-extrabold uppercase tracking-wide text-accent">{children}</h2>;
 }
 
 export function Metric({ label, value, tone }: { label: string; value: string; tone?: "income" | "expense" }) {

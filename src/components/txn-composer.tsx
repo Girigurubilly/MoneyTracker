@@ -74,15 +74,15 @@ export function ComposerHeader({
 }) {
   const t = useT();
   return (
-    <header className="flex items-center justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
-      <button type="button" className="h-11 min-w-11 px-2 text-sm text-accent" onClick={onClose}>
+    <header className="budget-hero flex items-center justify-between px-3 pb-3 pt-[max(0.45rem,env(safe-area-inset-top))]">
+      <button type="button" className="h-11 min-w-11 px-2 text-sm font-bold" onClick={onClose}>
         {t.add.cancel}
       </button>
       <div className="min-w-0 flex-1 text-center">
-        {center ?? <h1 className="truncate text-base font-semibold">{title}</h1>}
+        {center ?? <h1 className="truncate text-base font-extrabold">{title}</h1>}
       </div>
       {onSave ? (
-        <button type="button" className="h-11 min-w-11 px-2 text-sm font-medium text-accent" onClick={onSave}>
+        <button type="button" className="h-11 min-w-11 px-2 text-sm font-extrabold" onClick={onSave}>
           {t.add.save}
         </button>
       ) : (
