@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Plus, ChevronRight, ChevronDown, Pencil, Wallet } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { InfoButton, Overlay, ScreenHeader } from "@/components/shared";
+import { InfoButton, Overlay } from "@/components/shared";
 import { CategoryPicker, TypeSwitch } from "@/components/category-picker";
 import { CategoryIcon } from "@/components/category-icon";
 import { AmountWithHkd, accountFiat, asFiat, autoDestAmount } from "@/components/currency-field";
@@ -77,7 +77,6 @@ export function BudgetScreen() {
   const annualEff = effectiveAnnualTravelBudget(annual, trips, travelYear);
   const travelBudget = annualEff.budget;
   const travelPct = travelBudget > 0 ? spent / travelBudget : 0;
-  const travelTone = forecastTone(travelPct);
   const [editCap, setEditCap] = useState(false);
   const [capDraft, setCapDraft] = useState("");
   const [regOpen, setRegOpen] = useState(false);
@@ -98,71 +97,74 @@ export function BudgetScreen() {
   }
 
   return (
-    <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
-      <ScreenHeader title={t.budget.title} large />
-
-      <div className="page-spread">
-      {/* Month summary — one hero number, one bar, two supporting tiles */}
-      <section className="rt-enter mx-4 rounded-xl bg-elevated px-4 py-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm text-muted">{monthCap > 0 ? t.budget.leftToSpend : t.budget.spent}</span>
+    <div className="bg-[#f6f1e7] pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-[#133a36]">
+      <header className="relative overflow-hidden bg-[linear-gradient(150deg,#005d63,#0b7a7f)] px-[18px] pb-5 pt-[max(0.7rem,env(safe-area-inset-top))] text-white">
+        <div className="pointer-events-none absolute -right-16 -top-8 size-56 rounded-full bg-white/10" />
+        <div className="relative flex items-center justify-between gap-3">
+          <span className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#cfe0dc]">{t.budget.title}</span>
           <InfoButton k="cap" />
         </div>
-        <div
-          className={cn(
-            "text-3xl font-semibold tabular-nums tracking-tight",
-            monthCap > 0 && monthRemain < 0 && "text-expense",
-          )}
-        >
+        <div className="relative mt-3 text-[13px] font-medium text-[#cfe0dc]">{monthTitle(`${month}-01`, locale)}</div>
+        <div className={cn("relative mt-1 text-[40px] font-extrabold leading-none tracking-tight tabular-nums", monthCap > 0 && monthRemain < 0 && "text-[#f6d3d5]")}>
           {money(monthCap > 0 ? monthRemain : monthSpent, "HKD")}
         </div>
+        <div className="relative mt-1.5 text-sm text-[#cfe0dc]">{monthCap > 0 ? t.budget.leftToSpend : t.budget.spent}</div>
+        <div className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[13px] font-medium">
+          <span className="size-2 rounded-full bg-[#e8b04a]" />
+          {monthCap > 0
+            ? daysRemaining > 0
+              ? t.budget.daysLeft.replace("{n}", String(daysRemaining))
+              : t.budget.lastDay
+            : t.budget.setCap}
+        </div>
+      </header>
+
+      <div className="page-spread">
+      <section className="rt-enter mx-4 mt-4 rounded-[20px] bg-white px-4 py-4 shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
         {monthCap > 0 ? (
           <>
             <button
               type="button"
               onClick={openCap}
-              className="tr-press mt-1 flex min-h-8 flex-wrap items-center gap-x-1 text-left text-sm text-muted"
+              className="tr-press flex min-h-8 flex-wrap items-center gap-x-1 text-left text-sm text-[#5b6663]"
             >
               <span>
-                {t.budget.spent} <span className="tabular-nums text-foreground">{money(monthSpent, "HKD")}</span>
+                {t.budget.spent} <span className="tabular-nums font-semibold text-[#133a36]">{money(monthSpent, "HKD")}</span>
               </span>
-              <span className="text-faint">/</span>
+              <span className="text-[#c9c0b0]">/</span>
               <span className="tabular-nums">{money(monthCap, "HKD")}</span>
-              <Pencil className="size-3 text-faint" aria-label={t.budget.editCap} />
+              <Pencil className="size-3 text-[#c9c0b0]" aria-label={t.budget.editCap} />
             </button>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ring-track">
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#efe7d6]">
               <div className="flex h-full w-full">
                 <div
-                  className={cn("h-full motion-safe:transition-[width] motion-safe:duration-300", toneBg(monthTone))}
+                  className="h-full bg-[#2e8b57] motion-safe:transition-[width] motion-safe:duration-300"
                   style={{ width: `${Math.min(100, (monthSpent / monthCap) * 100)}%` }}
                 />
                 <div
-                  className="h-full bg-accent/40 motion-safe:transition-[width] motion-safe:duration-300"
+                  className="h-full bg-[#e8b04a] motion-safe:transition-[width] motion-safe:duration-300"
                   style={{ width: `${Math.min(Math.max(0, 100 - (monthSpent / monthCap) * 100), (heldInBar / monthCap) * 100)}%` }}
                 />
               </div>
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#5b6663]">
               <span>
-                <span className={cn("mr-1 inline-block size-1.5 rounded-full align-middle", toneBg(monthTone))} />
+                <span className="mr-1 inline-block size-1.5 rounded-full bg-[#2e8b57] align-middle" />
                 {t.budget.barPosted}
               </span>
               {heldInBar > 0 ? (
                 <span>
-                  <span className="mr-1 inline-block size-1.5 rounded-full bg-accent/40 align-middle" />
+                  <span className="mr-1 inline-block size-1.5 rounded-full bg-[#e8b04a] align-middle" />
                   {t.budget.barReserved}
                 </span>
               ) : null}
-              <span className="ml-auto text-faint">
-                {daysRemaining > 0 ? t.budget.daysLeft.replace("{n}", String(daysRemaining)) : t.budget.lastDay}
-              </span>
             </div>
           </>
         ) : (
           <button
             type="button"
             onClick={openCap}
-            className="tr-press mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent-soft text-sm font-semibold text-accent"
+            className="tr-press inline-flex h-[52px] w-full items-center justify-center gap-1.5 rounded-[18px] bg-[#005d63] text-sm font-bold uppercase tracking-wide text-white shadow-[0_6px_0_#00393d]"
           >
             <Plus className="size-4" />
             {t.budget.setCap}
@@ -170,19 +172,19 @@ export function BudgetScreen() {
         )}
         <div className="mt-3 grid grid-cols-2 gap-2">
           {monthCap > 0 ? (
-            <div className="rounded-xl bg-accent-soft px-3 py-2.5">
-              <div className="text-[11px] font-medium leading-4 text-accent">{t.budget.dailyAllowed}</div>
-              <div className="mt-0.5 text-base font-semibold leading-tight tabular-nums text-accent">{money(dailyAllowed, "HKD")}</div>
+            <div className="rounded-2xl bg-[#fff7e6] px-3 py-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-[#8a5a10]">{t.budget.dailyAllowed}</div>
+              <div className="mt-0.5 text-base font-extrabold leading-tight tabular-nums text-[#8a5a10]">{money(dailyAllowed, "HKD")}</div>
             </div>
           ) : (
-            <div className="rounded-xl px-3 py-2.5 ring-1 ring-line">
-              <div className="text-[11px] font-medium leading-4 text-muted">{t.budget.avgDaily}</div>
-              <div className="mt-0.5 text-base font-semibold leading-tight tabular-nums">{money(avgDaily, "HKD")}</div>
+            <div className="rounded-2xl bg-[#efe7d6] px-3 py-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-[#5b6663]">{t.budget.avgDaily}</div>
+              <div className="mt-0.5 text-base font-extrabold leading-tight tabular-nums">{money(avgDaily, "HKD")}</div>
             </div>
           )}
-          <div className="rounded-xl px-3 py-2.5 ring-1 ring-line">
-            <div className="text-[11px] font-medium leading-4 text-muted">{t.budget.expectedMonth}</div>
-            <div className={cn("mt-0.5 text-base font-semibold leading-tight tabular-nums", monthCap > 0 && monthTone !== "income" && toneText(monthTone))}>
+          <div className="rounded-2xl bg-[#efe7d6] px-3 py-2.5">
+            <div className="text-[11px] font-bold uppercase tracking-wide text-[#5b6663]">{t.budget.expectedMonth}</div>
+            <div className={cn("mt-0.5 text-base font-extrabold leading-tight tabular-nums", monthCap > 0 && monthTone !== "income" && toneText(monthTone))}>
               {money(monthUsed, "HKD")}
             </div>
           </div>
@@ -190,14 +192,14 @@ export function BudgetScreen() {
         <button
           type="button"
           aria-expanded={showBreakdown}
-          className="mt-2 flex min-h-9 w-full items-center justify-center gap-1 text-xs font-medium text-accent"
+          className="mt-2 flex min-h-9 w-full items-center justify-center gap-1 text-xs font-bold uppercase tracking-wide text-[#005d63]"
           onClick={() => setShowBreakdown((v) => !v)}
         >
           {showBreakdown ? t.budget.hideBreakdown : t.budget.showBreakdown}
           <ChevronDown className={cn("size-3.5 motion-safe:transition", showBreakdown && "rotate-180")} />
         </button>
         {showBreakdown ? (
-          <div className="rt-enter mt-1 space-y-1.5 text-xs text-muted">
+          <div className="rt-enter mt-1 space-y-1.5 text-xs text-[#5b6663]">
             <BreakRow label={t.today.reservedRegulars} value={reserved + reservedA} />
             <BreakRow label={t.budget.dueNotPostedBoth} value={Math.max(0, realized - monthSpent)} />
             <BreakRow label={`${t.budget.projected} · ${t.budget.atPace}`} value={projected} />
@@ -229,7 +231,7 @@ export function BudgetScreen() {
           <button
             type="button"
             onClick={() => openCategoryBudget(null)}
-            className="flex min-h-11 items-center gap-1 px-1 text-sm font-medium text-accent"
+            className="flex min-h-11 items-center gap-1 px-1 text-sm font-bold text-[#005d63]"
           >
             <Plus className="size-4" />
             {t.budget.addShort}
@@ -237,18 +239,18 @@ export function BudgetScreen() {
         }
       />
       {categoryActuals.length === 0 ? (
-        <div className="mx-4 rounded-xl bg-elevated px-4 py-5 text-center">
-          <p className="text-sm text-muted">{t.budget.catEmpty}</p>
+        <div className="mx-4 rounded-[20px] bg-white px-4 py-5 text-center shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
+          <p className="text-sm text-[#5b6663]">{t.budget.catEmpty}</p>
           <button
             type="button"
             onClick={() => openCategoryBudget(null)}
-            className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent text-sm font-semibold text-on-accent"
+            className="mt-3 inline-flex h-[52px] w-full items-center justify-center rounded-[18px] bg-[#005d63] text-sm font-bold uppercase tracking-wide text-white shadow-[0_6px_0_#00393d]"
           >
             {t.budget.addCategoryBudget}
           </button>
         </div>
       ) : (
-        <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
+        <div className="mx-4 overflow-hidden rounded-[20px] bg-white shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
           {categoryActuals.map((b) => (
             <CategoryBudgetRow
               key={b.id}
@@ -264,7 +266,7 @@ export function BudgetScreen() {
       )}
 
       {kid ? null : (
-        <Link to="/reports/travel" className="tr-press mx-4 mt-3 block rounded-xl bg-elevated px-4 py-3">
+        <Link to="/reports/travel" className="tr-press mx-4 mt-3 block rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">{t.budget.annualTravel}</span>
             <span className="flex items-center gap-1 text-xs text-muted">
@@ -275,9 +277,9 @@ export function BudgetScreen() {
             </span>
           </div>
           {annualEff.fromTrips ? <div className="mt-0.5 text-[11px] text-faint">{t.reports.travelBudgetFromTrips}</div> : null}
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ring-track">
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#efe7d6]">
             <div
-              className={cn("h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300", toneBg(travelTone))}
+              className="h-full rounded-full bg-[#005d63] motion-safe:transition-[width] motion-safe:duration-300"
               style={{ width: `${Math.min(100, travelPct * 100)}%` }}
             />
           </div>
@@ -393,7 +395,7 @@ function SectionHead({
 }) {
   return (
     <div className="flex min-h-11 items-center justify-between gap-3 px-5 pt-5">
-      <h2 className="min-w-0 text-sm font-medium text-muted">
+      <h2 className="min-w-0 text-[15px] font-extrabold uppercase tracking-wide text-[#005d63]">
         {onToggle ? (
           <button type="button" onClick={onToggle} aria-expanded={!collapsed} className="flex min-h-11 min-w-0 items-center gap-2 text-left">
             <ChevronDown className={cn("size-4 shrink-0 text-faint motion-safe:transition-transform motion-safe:duration-200", collapsed && "-rotate-90")} />
@@ -792,10 +794,10 @@ function RegularsBlock({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r: Recur
         }
         action={
           <>
-            <Link to="/more/regulars" className="flex min-h-11 items-center text-xs font-medium text-accent">
+            <Link to="/more/regulars" className="flex min-h-11 items-center text-xs font-bold text-[#005d63]">
               {t.budget.manageRegulars}
             </Link>
-            <button type="button" onClick={onAdd} aria-label={t.budget.addRegular} className="flex min-h-11 items-center gap-1 px-1 text-sm font-medium text-accent">
+            <button type="button" onClick={onAdd} aria-label={t.budget.addRegular} className="flex min-h-11 items-center gap-1 px-1 text-sm font-bold text-[#005d63]">
               <Plus className="size-4" />
               {t.budget.addShort}
             </button>
@@ -804,7 +806,7 @@ function RegularsBlock({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r: Recur
       />
       {collapsed ? null : rows.length === 0 ? <p className="px-5 pb-1 text-xs text-faint">{t.budget.regularsNone}</p> : null}
       {collapsed || rows.length === 0 ? null : (
-        <div className="rt-enter mx-4 overflow-hidden rounded-xl bg-elevated">
+        <div className="rt-enter mx-4 overflow-hidden rounded-[20px] bg-white shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
           {rows.map((r) => (
             <RegularRow key={r.id} r={r} onEdit={onEdit} showType />
           ))}
@@ -865,11 +867,11 @@ function AdhocBlock({
         total={rows.length ? <span className="text-xs font-semibold tabular-nums text-expense">{money(-lump, "HKD", { sign: true })}</span> : null}
         action={
           <>
-            <Link to="/more/adhoc" className="flex min-h-11 items-center text-xs font-medium text-accent">
+            <Link to="/more/adhoc" className="flex min-h-11 items-center text-xs font-bold text-[#005d63]">
               {t.budget.manageAdhoc}
             </Link>
             {rows.length ? (
-              <button type="button" onClick={onAdd} aria-label={t.budget.addAdhoc} className="flex min-h-11 items-center gap-1 px-1 text-sm font-medium text-accent">
+              <button type="button" onClick={onAdd} aria-label={t.budget.addAdhoc} className="flex min-h-11 items-center gap-1 px-1 text-sm font-bold text-[#005d63]">
                 <Plus className="size-4" />
                 {t.budget.addShort}
               </button>
@@ -878,12 +880,12 @@ function AdhocBlock({
         }
       />
       {rows.length === 0 ? (
-        <div className="mx-4 rounded-xl bg-elevated px-4 py-5 text-center">
-          <p className="text-sm text-muted">{t.budget.adhocHint}</p>
+        <div className="mx-4 rounded-[20px] bg-white px-4 py-5 text-center shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
+          <p className="text-sm text-[#5b6663]">{t.budget.adhocHint}</p>
           <button
             type="button"
             onClick={onAdd}
-            className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent text-sm font-semibold text-on-accent"
+            className="mt-3 inline-flex h-[52px] w-full items-center justify-center rounded-[18px] bg-[#005d63] text-sm font-bold uppercase tracking-wide text-white shadow-[0_6px_0_#00393d]"
           >
             {t.budget.adhocEmptyCta}
           </button>
@@ -913,7 +915,7 @@ function AdhocBlock({
                 </div>
               )}
               {open ? (
-              <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
+              <div className="mx-4 overflow-hidden rounded-[20px] bg-white shadow-[0_6px_16px_rgba(60,40,20,0.08)]">
                 {g.rows.map((a) => {
                   const paid = Boolean(a.paidOn);
                   const upcoming = !paid && a.date > today;
