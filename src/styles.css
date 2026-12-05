@@ -954,3 +954,162 @@ html[data-motion="off"] .rt-fold {
     height: 3rem;
   }
 }
+
+/* MyMoneyTracker shell: iOS system chrome. Browser and installed Safari stay as they are. */
+html[data-native="ios"] {
+  color-scheme: light dark;
+  --font-sans: -apple-system, "SF Pro Text", "PingFang HK", "Hiragino Sans", system-ui, sans-serif;
+  --font-display: -apple-system, "SF Pro Display", "PingFang HK", "Hiragino Sans", system-ui, sans-serif;
+  --color-background: #f2f2f7;
+  --color-foreground: #000000;
+  --color-elevated: #ffffff;
+  --color-muted: rgba(60, 60, 67, 0.6);
+  --color-faint: rgba(60, 60, 67, 0.3);
+  --color-line: rgba(60, 60, 67, 0.29);
+  --color-accent: #007aff;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: rgba(0, 122, 255, 0.12);
+  --color-income: #248a3d;
+  --color-expense: #ff3b30;
+  --color-success-soft: rgba(52, 199, 89, 0.16);
+  --color-expense-soft: rgba(255, 59, 48, 0.14);
+  --color-watch: #c93400;
+  --color-watch-soft: rgba(255, 149, 0, 0.16);
+  --color-ring-track: rgba(60, 60, 67, 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-native="ios"] {
+    --color-background: #000000;
+    --color-foreground: #ffffff;
+    --color-elevated: #1c1c1e;
+    --color-muted: rgba(235, 235, 245, 0.6);
+    --color-faint: rgba(235, 235, 245, 0.3);
+    --color-line: rgba(84, 84, 88, 0.65);
+    --color-accent: #0a84ff;
+    --color-accent-soft: rgba(10, 132, 255, 0.2);
+    --color-income: #30d158;
+    --color-expense: #ff453a;
+    --color-success-soft: rgba(48, 209, 88, 0.18);
+    --color-expense-soft: rgba(255, 69, 58, 0.18);
+    --color-ring-track: rgba(235, 235, 245, 0.16);
+  }
+}
+
+html[data-native="ios"] body,
+html[data-native="ios"] .app-shell {
+  background: var(--color-background);
+  font-family: var(--font-sans);
+}
+
+html[data-native="ios"] .app-shell::before {
+  display: none !important;
+}
+
+html[data-native="ios"] .budget-hero {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--color-elevated) 78%, transparent);
+  color: var(--color-foreground);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--color-line);
+  box-shadow: none;
+}
+
+html[data-native="ios"] .budget-hero .text-accent,
+html[data-native="ios"] .budget-hero button {
+  color: var(--color-accent);
+}
+
+html[data-native="ios"] .budget-hero-muted,
+html[data-native="ios"] .budget-hero .text-faint {
+  color: var(--color-muted);
+}
+
+html[data-native="ios"] .budget-hero h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[data-native="ios"] .budget-hero .pointer-events-none {
+  display: none;
+}
+
+html[data-native="ios"] .app-nav-dock {
+  background: color-mix(in srgb, var(--color-elevated) 78%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--color-line);
+}
+
+html[data-native="ios"] .app-nav-dock a {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+html[data-native="ios"] .app-fab {
+  display: none;
+}
+
+html[data-native="ios"] .app-rail {
+  background: var(--color-elevated);
+  border-right: 0.5px solid var(--color-line);
+}
+
+html[data-native="ios"] h2.uppercase {
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-muted);
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+
+html[data-native="ios"] .mx-4.overflow-hidden.rounded-xl.bg-elevated,
+html[data-native="ios"] .mx-4.overflow-hidden.rounded-2xl.bg-elevated,
+html[data-native="ios"] .rounded-2xl.bg-elevated,
+html[data-native="ios"] .rounded-xl.bg-elevated {
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+html[data-native="ios"] .mx-4.overflow-hidden.rounded-xl.bg-elevated > * + * {
+  box-shadow: inset 0 0.5px 0 var(--color-line);
+}
+
+html[data-native="ios"] .budget-cta,
+html[data-native="ios"] button.bg-accent,
+html[data-native="ios"] a.bg-accent {
+  border-radius: 12px;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+html[data-native="ios"] .rounded-xl.bg-elevated.p-1 {
+  background: rgba(118, 118, 128, 0.12);
+  border-radius: 9px;
+  padding: 2px;
+}
+
+html[data-native="ios"] .rounded-xl.bg-elevated.p-1 .bg-background,
+html[data-native="ios"] .rounded-xl.bg-elevated.p-1 .bg-accent {
+  border-radius: 7px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+html[data-native="ios"] input,
+html[data-native="ios"] select,
+html[data-native="ios"] textarea {
+  border-radius: 10px;
+  font-size: 17px;
+}
+
+html[data-native="ios"] .rt-sheet-in {
+  border-top: 0.5px solid var(--color-line);
+  background: var(--color-elevated);
+}
+

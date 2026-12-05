@@ -18,8 +18,15 @@ struct WebShell: UIViewRepresentable {
         config.limitsNavigationsToAppBoundDomains = true
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.allowsInlineMediaPlayback = true
+        let native = WKUserScript(
+            source: "document.documentElement.dataset.native='ios';document.documentElement.dataset.font='system';",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+        config.userContentController.addUserScript(native)
 
         let web = WKWebView(frame: .zero, configuration: config)
+        web.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 MyMoneyTracker/1"
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
         web.allowsBackForwardNavigationGestures = true
