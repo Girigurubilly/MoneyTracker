@@ -1,6 +1,8 @@
-# 我的錢途
+# MoneyTracker（我的錢途）
 
 iPhone / iPhone Duo 原生殼。畫面係而家嘅 HK Life Money 網頁（https://girigurubilly.github.io/MoneyTracker/），帳留喺呢個 App 入面，唔係 Safari。
+
+英文介面個名係 **MoneyTracker**。繁體中文介面個名係 **我的錢途**。
 
 摺埋係外屏，打開係 7.6 吋內屏。個 App 會跟住個窗變大，網頁本身已經有 Duo 嘅闊屏版。
 
