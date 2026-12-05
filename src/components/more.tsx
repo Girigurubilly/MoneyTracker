@@ -40,6 +40,7 @@ import { ACCESS_MODES, DEPTH_IDS, FONT_IDS, FONT_SIZE_IDS, FONT_STACKS, GLOW_IDS
 import { persistPwaIcon, readSavedPwaIcon, resizeImageFile, resizeWallpaperFile } from "@/lib/pwa-icon";
 import { assetUrl } from "@/lib/base";
 import { PLANNER_URL } from "@/lib/trip-link";
+import { isNativeApp, syncNativeStore } from "@/lib/native-store";
 import { cn } from "@/lib/utils";
 
 function driveWhen(iso: string, locale: string): string {
@@ -297,6 +298,60 @@ function formatFxSync(iso: string, locale: "en" | "zh-HK"): string {
   });
 }
 
+function ICloudBackup() {
+  const t = useT();
+  const exportSnap = useApp((s) => s.exportSnapshot);
+  const replaceAll = useApp((s) => s.replaceAll);
+  const accounts = useApp((s) => s.accounts);
+  const txs = useApp((s) => s.transactions);
+  const [busy, setBusy] = useState(false);
+
+  async function run(force: "pull" | "push") {
+    if (force === "pull" && !window.confirm(t.backup.replaceDevice)) return;
+    setBusy(true);
+    try {
+      const result = await syncNativeStore({
+        exportSnapshot: exportSnap,
+        replaceAll,
+        accounts,
+        transactions: txs,
+        force,
+      });
+      if (result === "pulled") toast(t.backup.restored);
+      else if (result === "pushed") toast(t.backup.icloudSaved);
+      else if (result === "ok") toast(t.backup.icloudLocal);
+      else toast(t.backup.icloudFail);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <SectionLabel>{t.backup.icloud}</SectionLabel>
+      <p className="px-5 pb-3 text-xs leading-5 text-muted">{t.backup.icloudHint}</p>
+      <div className="px-4">
+        <button
+          type="button"
+          disabled={busy}
+          className="tr-press h-11 w-full rounded-xl bg-accent text-sm font-semibold text-on-accent disabled:opacity-60"
+          onClick={() => void run("push")}
+        >
+          {t.backup.icloudSave}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          className="tr-press mt-2 h-11 w-full rounded-xl bg-elevated text-sm disabled:opacity-60"
+          onClick={() => void run("pull")}
+        >
+          {t.backup.icloudRestore}
+        </button>
+      </div>
+    </>
+  );
+}
+
 export function ImportPage() {
   return <BackupPage />;
 }
@@ -526,6 +581,10 @@ export function BackupPage() {
   return (
     <div className="pb-10">
       <ScreenHeader title={t.more.importBackup} backTo="/more" />
+      {isNativeApp() ? (
+        <ICloudBackup />
+      ) : (
+        <>
       <SectionLabel>{t.backup.drive}</SectionLabel>
       <p className="px-5 pb-3 text-xs leading-5 text-muted">{t.backup.driveHint}</p>
       <div className="px-4">
@@ -605,6 +664,8 @@ export function BackupPage() {
           {t.backup.driveRestore}
         </button>
       </div>
+        </>
+      )}
       <SectionLabel>{t.backup.deviceSection}</SectionLabel>
       <Group>
         <Row title={t.backup.exportJson} onClick={() => downloadBlob("hk-life-money.json", JSON.stringify(exportSnap(), null, 2))} />

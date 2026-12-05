@@ -19,11 +19,12 @@ struct WebShell: UIViewRepresentable {
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.allowsInlineMediaPlayback = true
         let native = WKUserScript(
-            source: "document.documentElement.dataset.native='ios';document.documentElement.dataset.font='system';",
+            source: "document.documentElement.dataset.native='ios';",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
         config.userContentController.addUserScript(native)
+        config.userContentController.add(context.coordinator, name: "money")
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 MyMoneyTracker/1"
@@ -49,12 +50,51 @@ struct WebShell: UIViewRepresentable {
 
     func updateUIView(_ web: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         weak var web: WKWebView?
         weak var refresh: UIRefreshControl?
 
         @objc func reload(_ sender: UIRefreshControl) {
             web?.reload()
+        }
+
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.name == "money",
+                  let body = message.body as? [String: Any],
+                  let id = body["id"] as? String,
+                  let action = body["action"] as? String else { return }
+            let payload = body["payload"] as? String ?? ""
+            let wantCloud = (body["icloud"] as? Bool) ?? true
+            DispatchQueue.global(qos: .userInitiated).async {
+                let result: LedgerStore.Result
+                if action == "save" {
+                    result = LedgerStore.save(payload: payload, icloud: wantCloud)
+                } else {
+                    result = LedgerStore.load()
+                }
+                DispatchQueue.main.async { [weak self] in
+                    self?.reply(id: id, result: result)
+                }
+            }
+        }
+
+        private func reply(id: String, result: LedgerStore.Result) {
+            guard let web else { return }
+            var body: [String: Any] = [
+                "ok": result.ok,
+                "icloud": result.icloud,
+                "editedAt": result.editedAt,
+            ]
+            if let snapshot = result.snapshot {
+                body["snapshot"] = snapshot
+            }
+            guard let data = try? JSONSerialization.data(withJSONObject: body),
+                  let json = String(data: data, encoding: .utf8),
+                  let idData = try? JSONSerialization.data(withJSONObject: [id]),
+                  let idJson = String(data: idData, encoding: .utf8),
+                  idJson.count >= 2 else { return }
+            let idLiteral = String(idJson.dropFirst().dropLast())
+            web.evaluateJavaScript("window.__moneyNativeDone && window.__moneyNativeDone(\(idLiteral), \(json))")
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -101,4 +141,73 @@ extension AppSite {
       </div>
     </body>
     """
+}
+
+enum LedgerStore {
+    struct Result {
+        var ok: Bool
+        var icloud: Bool
+        var editedAt: String
+        var snapshot: Any?
+    }
+
+    private static func localURL() -> URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("MyMoneyTracker", isDirectory: true)
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        return base.appendingPathComponent("ledger.json")
+    }
+
+    private static func icloudURL() -> URL? {
+        guard let root = FileManager.default.url(forUbiquityContainerIdentifier: nil) else { return nil }
+        let docs = root.appendingPathComponent("Documents", isDirectory: true)
+        try? FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
+        return docs.appendingPathComponent("ledger.json")
+    }
+
+    private static func readFile(_ url: URL) -> (editedAt: String, snapshot: Any)? {
+        if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
+           values.ubiquitousItemDownloadingStatus != URLUbiquitousItemDownloadingStatus.current {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+        }
+        guard let data = try? Data(contentsOf: url),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let snapshot = obj["snapshot"] else { return nil }
+        let edited = obj["editedAt"] as? String ?? ""
+        return (edited, snapshot)
+    }
+
+    static func load() -> Result {
+        let local = readFile(localURL())
+        let cloudURL = icloudURL()
+        let cloud = cloudURL.flatMap { readFile($0) }
+        let pick = [local, cloud].compactMap { $0 }.max { $0.editedAt < $1.editedAt }
+        return Result(ok: true, icloud: cloudURL != nil, editedAt: pick?.editedAt ?? "", snapshot: pick?.snapshot)
+    }
+
+    static func save(payload: String, icloud: Bool) -> Result {
+        guard let data = payload.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return Result(ok: false, icloud: false, editedAt: "", snapshot: nil)
+        }
+        let edited = obj["editedAt"] as? String ?? ""
+        do {
+            try data.write(to: localURL(), options: .atomic)
+        } catch {
+            return Result(ok: false, icloud: false, editedAt: edited, snapshot: nil)
+        }
+        var copied = false
+        if icloud, let dest = icloudURL() {
+            do {
+                if FileManager.default.fileExists(atPath: dest.path) {
+                    try FileManager.default.removeItem(at: dest)
+                }
+                try data.write(to: dest, options: .atomic)
+                copied = true
+            } catch {
+                copied = false
+            }
+        }
+        return Result(ok: true, icloud: copied, editedAt: edited, snapshot: nil)
+    }
 }

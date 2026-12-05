@@ -21,6 +21,7 @@ import { stashAddLinkSearch } from "@/lib/add-link";
 import { assetUrl } from "@/lib/base";
 import { isApplyingRemote, markLocalEdit, runDailyDriveSync, syncWithDrive } from "@/lib/drive-sync";
 import { runDailyOpen } from "@/lib/daily-open";
+import { isNativeApp, scheduleNativePush, syncNativeStore } from "@/lib/native-store";
 
 export function AppGate({ children }: { children: ReactNode }) {
   const ready = useApp((s) => s.ready);
@@ -44,6 +45,15 @@ export function AppGate({ children }: { children: ReactNode }) {
     void (async () => {
       await hydrate();
       setOnboarded(readOnboarded());
+      if (isNativeApp()) {
+        const s = useApp.getState();
+        void syncNativeStore({
+          exportSnapshot: s.exportSnapshot,
+          replaceAll: s.replaceAll,
+          accounts: s.accounts,
+          transactions: s.transactions,
+        });
+      }
     })();
     applyPwaIcon(readSavedPwaIcon());
     if ("serviceWorker" in navigator) {
@@ -138,7 +148,18 @@ function DailyDriveSync() {
         holdingCount: s.holdings.length,
         refreshFx: () => s.refreshFx(),
         refreshQuotes: () => s.refreshHoldingPrices(),
-        drive: () => runDailyDriveSync({ exportSnapshot: s.exportSnapshot, replaceAll: s.replaceAll }),
+        drive: () => {
+          const live = useApp.getState();
+          if (isNativeApp()) {
+            return syncNativeStore({
+              exportSnapshot: live.exportSnapshot,
+              replaceAll: live.replaceAll,
+              accounts: live.accounts,
+              transactions: live.transactions,
+            });
+          }
+          return runDailyDriveSync({ exportSnapshot: live.exportSnapshot, replaceAll: live.replaceAll });
+        },
         resync: () => {
           markLocalEdit();
           return syncWithDrive({ exportSnapshot: useApp.getState().exportSnapshot, replaceAll: useApp.getState().replaceAll });
@@ -179,6 +200,7 @@ function LocalEditMark() {
     const unsub = useApp.subscribe(() => {
       if (skip || isApplyingRemote()) return;
       markLocalEdit();
+      scheduleNativePush(() => useApp.getState().exportSnapshot());
     });
     const timer = window.setTimeout(() => {
       skip = false;
