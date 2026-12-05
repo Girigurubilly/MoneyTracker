@@ -40,7 +40,7 @@ import { ACCESS_MODES, DEPTH_IDS, FONT_IDS, FONT_SIZE_IDS, FONT_STACKS, GLOW_IDS
 import { persistPwaIcon, readSavedPwaIcon, resizeImageFile, resizeWallpaperFile } from "@/lib/pwa-icon";
 import { assetUrl } from "@/lib/base";
 import { PLANNER_URL } from "@/lib/trip-link";
-import { isNativeApp, syncNativeStore } from "@/lib/native-store";
+import { backupToICloud, isNativeApp, type BackupReport } from "@/lib/native-store";
 import { cn } from "@/lib/utils";
 
 function driveWhen(iso: string, locale: string): string {
@@ -302,25 +302,33 @@ function ICloudBackup() {
   const t = useT();
   const exportSnap = useApp((s) => s.exportSnapshot);
   const replaceAll = useApp((s) => s.replaceAll);
-  const accounts = useApp((s) => s.accounts);
-  const txs = useApp((s) => s.transactions);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  function reportMessage(report: BackupReport): string {
+    const code = report.detail ? t.backup.icloudCode.replace("{code}", report.detail) : "";
+    if (report.status === "pulled") return t.backup.restored;
+    if (report.status === "pushed") return t.backup.icloudSaved;
+    if (report.status === "signed-out") return t.backup.icloudSignedOut;
+    if (report.status === "no-container") return t.backup.icloudNoContainer;
+    if (report.status === "write-failed") return t.backup.icloudWriteFail.replace("{code}", code);
+    if (report.status === "empty") return t.backup.icloudEmpty;
+    if (report.status === "local") return t.backup.icloudLocal;
+    return t.backup.icloudFail;
+  }
 
   async function run(force: "pull" | "push") {
     if (force === "pull" && !window.confirm(t.backup.replaceDevice)) return;
     setBusy(true);
     try {
-      const result = await syncNativeStore({
+      const report = await backupToICloud({
         exportSnapshot: exportSnap,
         replaceAll,
-        accounts,
-        transactions: txs,
         force,
       });
-      if (result === "pulled") toast(t.backup.restored);
-      else if (result === "pushed") toast(t.backup.icloudSaved);
-      else if (result === "ok") toast(t.backup.icloudLocal);
-      else toast(t.backup.icloudFail);
+      const message = reportMessage(report);
+      setNote(message);
+      toast(message);
     } finally {
       setBusy(false);
     }
@@ -347,6 +355,7 @@ function ICloudBackup() {
         >
           {t.backup.icloudRestore}
         </button>
+        {note ? <p className="px-1 pt-3 text-xs leading-5 text-muted">{note}</p> : null}
       </div>
     </>
   );
