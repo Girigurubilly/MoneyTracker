@@ -982,6 +982,54 @@ html:not([data-native-inset]) .fixed:not(.app-fab):not(.app-nav-dock):not(.app-r
   box-sizing: border-box;
 }
 
+/* iPhone Duo: the wide side inset becomes the tab bar. The add button
+   sits at the bottom of that bar. A normal iPhone keeps the bottom tabs. */
+.duo-side {
+  display: none;
+}
+html[data-side-nav="right"] .duo-side,
+html[data-side-nav="left"] .duo-side {
+  display: flex;
+  position: fixed;
+  z-index: 45;
+  top: 0;
+  bottom: 0;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  padding-top: max(7.25rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom, 0px));
+}
+html[data-side-nav="right"] .duo-side {
+  right: 0;
+  width: var(--side-nav-w, env(safe-area-inset-right, 0px));
+  border-left: 1px solid var(--color-line);
+}
+html[data-side-nav="left"] .duo-side {
+  left: 0;
+  width: var(--side-nav-w, env(safe-area-inset-left, 0px));
+  border-right: 1px solid var(--color-line);
+}
+html[data-side-nav] .app-nav-dock,
+html[data-side-nav] .app-fab,
+html[data-side-nav] .app-rail {
+  display: none !important;
+}
+html[data-side-nav="right"] .app-shell,
+html[data-side-nav="left"] .app-shell {
+  max-width: none;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+html[data-side-nav="right"] .app-shell {
+  padding-right: var(--side-nav-w, env(safe-area-inset-right, 0px));
+}
+html[data-side-nav="left"] .app-shell {
+  padding-left: var(--side-nav-w, env(safe-area-inset-left, 0px));
+}
+html[data-side-nav] .app-shell > .app-main {
+  margin-left: 0;
+}
+
 @keyframes icon-wiggle {
   0%,
   100% { transform: rotate(-1.4deg); }

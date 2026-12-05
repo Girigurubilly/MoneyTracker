@@ -253,6 +253,16 @@ function Nav() {
   ];
   const items = access === "kid" ? all.filter((it) => it.to !== "/reports") : all;
   const cols = items.length === 4 ? "grid-cols-4" : items.length === 3 ? "grid-cols-3" : "grid-cols-5";
+  const openAdd = useUi((s) => s.openAdd);
+  const addOpen = useUi((s) => s.addOpen);
+  const searchOpen = useUi((s) => s.searchOpen);
+  const txDetailId = useUi((s) => s.txDetailId);
+  const showAdd = path === "/" && !addOpen && !searchOpen && !txDetailId;
+  const itemClass = (on: boolean) =>
+    cn(
+      "flex w-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-medium leading-none",
+      on ? "text-accent" : "text-muted",
+    );
   return (
     <>
       <nav className="app-nav-dock fixed inset-x-0 bottom-0 z-40 border-t border-line bg-elevated pb-[env(safe-area-inset-bottom)]">
@@ -273,6 +283,28 @@ function Nav() {
             {it.label}
           </Link>
         ))}
+      </aside>
+      <aside className="duo-side bg-elevated" aria-label={t.app}>
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-evenly">
+          {items.map((it) => (
+            <Link key={it.to} to={it.to} className={itemClass(it.match(path))}>
+              <span className={cn("grid size-9 place-items-center rounded-2xl", it.match(path) && "bg-accent-soft")}>
+                <CategoryIcon name={iconFor(it.slot)} className={access === "elderly" ? "size-6" : "size-5"} />
+              </span>
+              <span className="max-w-full truncate">{it.label}</span>
+            </Link>
+          ))}
+        </div>
+        {showAdd ? (
+          <button
+            type="button"
+            aria-label={t.add.title}
+            onClick={() => openAdd("expense")}
+            className="mb-1 grid size-12 shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-md"
+          >
+            <Plus className="size-6" strokeWidth={1.8} />
+          </button>
+        ) : null}
       </aside>
     </>
   );

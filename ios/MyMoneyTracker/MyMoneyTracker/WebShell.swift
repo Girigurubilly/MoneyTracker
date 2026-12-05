@@ -6,10 +6,11 @@ enum AppSite {
     static let home = URL(string: "https://girigurubilly.github.io/MoneyTracker/")!
 }
 
-/// Full-screen host. The web view stays clear of the iPhone Duo side toolbar
-/// (and a landscape notch) while still drawing under the status bar.
+/// Full-screen host. On iPhone Duo the page draws the tab bar in the side
+/// inset; this view only tells the page how wide that inset is.
 final class DuoSafeHost: UIView {
     let web: WKWebView
+    private var appliedSide = ""
 
     init(web: WKWebView) {
         self.web = web
@@ -24,18 +25,35 @@ final class DuoSafeHost: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let inset = safeAreaInsets
-        web.frame = CGRect(
-            x: inset.left,
-            y: 0,
-            width: max(0, bounds.width - inset.left - inset.right),
-            height: bounds.height
-        )
+        web.frame = bounds
+        publishSideNav(force: false)
     }
 
     override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
         setNeedsLayout()
+    }
+
+    func resetSideToken() {
+        appliedSide = ""
+    }
+
+    /// A side inset this wide is the Duo toolbar, not an iPhone notch.
+    func publishSideNav(force: Bool) {
+        let insets = safeAreaInsets
+        let side = max(insets.left, insets.right)
+        let on = bounds.width > 0 && side >= 64
+        let edge = insets.right >= insets.left ? "right" : "left"
+        let token = on ? "\(edge):\(Int(side.rounded()))" : "off"
+        if !force && token == appliedSide { return }
+        appliedSide = token
+        let js: String
+        if on {
+            js = "document.documentElement.dataset.sideNav='\(edge)';document.documentElement.style.setProperty('--side-nav-w','\(side)px');"
+        } else {
+            js = "delete document.documentElement.dataset.sideNav;document.documentElement.style.removeProperty('--side-nav-w');"
+        }
+        web.evaluateJavaScript(js, completionHandler: nil)
     }
 }
 
@@ -52,7 +70,7 @@ struct WebShell: UIViewRepresentable {
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.allowsInlineMediaPlayback = true
         let native = WKUserScript(
-            source: "document.documentElement.dataset.native='ios';document.documentElement.dataset.nativeInset='1';",
+            source: "document.documentElement.dataset.native='ios';",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
@@ -130,8 +148,13 @@ struct WebShell: UIViewRepresentable {
             web.evaluateJavaScript("window.__moneyNativeDone && window.__moneyNativeDone(\(idLiteral), \(json))")
         }
 
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            (webView.superview as? DuoSafeHost)?.resetSideToken()
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             refresh?.endRefreshing()
+            (webView.superview as? DuoSafeHost)?.publishSideNav(force: true)
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
