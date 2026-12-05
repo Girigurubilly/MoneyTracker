@@ -328,22 +328,23 @@ function AccountCard({
   const negative = a.balance < 0;
   return (
     <div
-      data-drag-id={a.id}
-      className="flex items-stretch overflow-hidden rounded-2xl bg-elevated shadow-[0_6px_18px_rgba(15,23,42,0.05)]"
+      data-drag-id={drag ? a.id : undefined}
+      className={cn(
+        "flex items-stretch overflow-hidden rounded-2xl bg-elevated shadow-[0_6px_18px_rgba(15,23,42,0.05)]",
+        reorder && "icon-wiggle",
+      )}
     >
       <button
         type="button"
         className="tr-press flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left"
+        {...drag}
         onClick={() => {
           if (consumeClick?.()) return;
+          if (reorder) return;
           onEdit();
         }}
       >
-        <span
-          data-drag-id={a.id}
-          {...drag}
-          className={cn("grid size-11 shrink-0 place-items-center rounded-2xl", tone, reorder && "icon-wiggle")}
-        >
+        <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl", tone)}>
           <TypeGlyph type={a.type} />
         </span>
         <span className="min-w-0 flex-1">
