@@ -513,6 +513,8 @@ export type Budget = {
   labelZh: string;
   monthly: number;
   spent: number;
+  /** Order on the budget screen. Unset keeps the saved order. */
+  sortOrder?: number;
 };
 
 export type Trip = {

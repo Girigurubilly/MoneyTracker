@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { Toaster, toast } from "sonner";
@@ -28,6 +28,7 @@ export function AppGate({ children }: { children: ReactNode }) {
   const hydrate = useApp((s) => s.hydrate);
   const onboarded = useUi((s) => s.onboarded);
   const setOnboarded = useUi((s) => s.setOnboarded);
+  const [gateReady, setGateReady] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const theme = useUi((s) => s.theme);
   const access = useUi((s) => s.accessMode);
@@ -44,16 +45,30 @@ export function AppGate({ children }: { children: ReactNode }) {
     stashAddLinkSearch(window.location.search);
     void (async () => {
       await hydrate();
-      setOnboarded(readOnboarded());
+      let onboard = readOnboarded();
+      const untouchedSample = (accounts: { id: string }[], transactions: { createdAt?: string }[]) =>
+        accounts.some((a) => a.id === "bochk") && transactions.every((t) => !t.createdAt);
+      const book = useApp.getState();
+      const emptyBook = book.accounts.length === 0 && book.transactions.length === 0;
+      // The sample is only there so the tour can offer it. A real book must not
+      // go through that choice — "start empty" would wipe it.
+      if (!onboard && !emptyBook && !untouchedSample(book.accounts, book.transactions)) onboard = true;
       if (isNativeApp()) {
         const s = useApp.getState();
-        void syncNativeStore({
+        const result = await syncNativeStore({
           exportSnapshot: s.exportSnapshot,
           replaceAll: s.replaceAll,
           accounts: s.accounts,
           transactions: s.transactions,
         });
+        if (result === "pulled") {
+          const live = useApp.getState();
+          const stillEmpty = live.accounts.length === 0 && live.transactions.length === 0;
+          if (!stillEmpty && !untouchedSample(live.accounts, live.transactions)) onboard = true;
+        }
       }
+      setOnboarded(onboard);
+      setGateReady(true);
     })();
     applyPwaIcon(readSavedPwaIcon());
     if ("serviceWorker" in navigator) {
@@ -63,7 +78,7 @@ export function AppGate({ children }: { children: ReactNode }) {
 
   const onboardedNow = onboarded || (ready && readOnboarded());
 
-  if (!ready) {
+  if (!ready || !gateReady) {
     return <div className="grid min-h-dvh place-items-center text-sm text-muted">HK Life Money</div>;
   }
   if (!onboardedNow && path !== "/onboarding") {
@@ -285,7 +300,7 @@ function Nav() {
         ))}
       </aside>
       <aside className="duo-side bg-elevated" aria-label={t.app}>
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-evenly">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-1 overflow-y-auto">
           {items.map((it) => (
             <Link key={it.to} to={it.to} className={itemClass(it.match(path))}>
               <span className={cn("grid size-9 place-items-center rounded-2xl", it.match(path) && "bg-accent-soft")}>

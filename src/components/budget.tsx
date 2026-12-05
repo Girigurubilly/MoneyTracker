@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Plus, ChevronRight, ChevronDown, Pencil, Wallet } from "lucide-react";
+import { useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { Plus, ChevronRight, ChevronDown, ChevronUp, Pencil, Wallet } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { InfoButton, Overlay } from "@/components/shared";
@@ -31,6 +31,7 @@ import type { AdhocBudget, Budget, Currency, Recurring, TxType, WishItem } from 
 import { cn } from "@/lib/utils";
 import { useApp, newId } from "@/store/app";
 import { useT, useUi } from "@/store/ui";
+import { moveId, useHoldDrag } from "@/lib/hold-drag";
 import { WishlistBlock } from "@/components/wishlist";
 import { defaultMortgageAccountId, moneyAccountsForPicker } from "@/lib/accounts";
 import { mortgageFromRegulars } from "@/lib/calc/housing";
@@ -70,7 +71,11 @@ export function BudgetScreen() {
   const monthRemain = storedTotal?.remaining ?? monthCap - monthSpent - reserved - (targetMode === "regular" ? 0 : reservedA);
   const monthTone = forecastTone(monthCap > 0 ? monthUsed / monthCap : 0);
   const heldInBar = reserved + (targetMode === "regular" ? 0 : reservedA);
-  const categoryActuals = actuals.filter((b) => b.id !== MONTH_TOTAL_BUDGET_ID);
+  const categoryActuals = (() => {
+    const rows = actuals.filter((b) => b.id !== MONTH_TOTAL_BUDGET_ID);
+    if (!rows.some((b) => b.sortOrder != null)) return rows;
+    return [...rows].sort((a, b) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9));
+  })();
   const travelIds = travelThemedIds(categories);
   const spent = travelSpendYtd(txs, Number(month.slice(0, 4)), travelIds, rates);
   const travelYear = Number(month.slice(0, 4));
@@ -86,6 +91,33 @@ export function BudgetScreen() {
   const [catOpen, setCatOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const [reorder, setReorder] = useState(false);
+  const reorderBudgets = useApp((s) => s.reorderBudgets);
+  const { bind, consumeClick } = useHoldDrag({
+    armed: reorder,
+    onArm: () => setReorder(true),
+    onMove: (fromId, overId) => {
+      const ids = useApp
+        .getState()
+        .budgets.filter((b) => b.id !== MONTH_TOTAL_BUDGET_ID)
+        .sort((a, b) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9))
+        .map((b) => b.id);
+      const next = moveId(ids, fromId, overId);
+      if (next === ids) return;
+      void reorderBudgets(next);
+    },
+  });
+
+  function moveBudget(id: string, dir: -1 | 1) {
+    const ids = categoryActuals.map((b) => b.id);
+    const i = ids.indexOf(id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    const next = ids.slice();
+    const [item] = next.splice(i, 1);
+    next.splice(j, 0, item);
+    void reorderBudgets(next);
+  }
 
   function openCap() {
     setCapDraft(String(monthCap || ""));
@@ -228,14 +260,21 @@ export function BudgetScreen() {
       <SectionHead
         title={t.budget.byCategory}
         action={
-          <button
-            type="button"
-            onClick={() => openCategoryBudget(null)}
-            className="flex min-h-11 items-center gap-1 px-1 text-sm font-bold text-accent"
-          >
-            <Plus className="size-4" />
-            {t.budget.addShort}
-          </button>
+          <div className="flex items-center">
+            {reorder ? (
+              <button type="button" className="h-11 px-2 text-sm font-bold text-accent" onClick={() => setReorder(false)}>
+                {t.common.done}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => openCategoryBudget(null)}
+              className="flex min-h-11 items-center gap-1 px-1 text-sm font-bold text-accent"
+            >
+              <Plus className="size-4" />
+              {t.budget.addShort}
+            </button>
+          </div>
         }
       />
       {categoryActuals.length === 0 ? (
@@ -251,13 +290,20 @@ export function BudgetScreen() {
         </div>
       ) : (
         <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
-          {categoryActuals.map((b) => (
+          {categoryActuals.map((b, i) => (
             <CategoryBudgetRow
               key={b.id}
               row={b}
+              reorder={reorder}
+              canUp={i > 0}
+              canDown={i < categoryActuals.length - 1}
+              drag={bind(b.id)}
+              consumeClick={consumeClick}
+              onUp={() => moveBudget(b.id, -1)}
+              onDown={() => moveBudget(b.id, 1)}
               onEdit={() =>
                 openCategoryBudget(
-                  budgets.find((x) => x.id === b.id) ?? { id: b.id, label: b.label, labelZh: b.labelZh, monthly: b.monthly, spent: 0, categoryId: b.categoryId },
+                  budgets.find((x) => x.id === b.id) ?? { id: b.id, label: b.label, labelZh: b.labelZh, monthly: b.monthly, spent: 0, categoryId: b.categoryId, sortOrder: b.sortOrder },
                 )
               }
             />
@@ -416,9 +462,23 @@ function SectionHead({
 
 function CategoryBudgetRow({
   row,
+  reorder,
+  canUp,
+  canDown,
+  drag,
+  consumeClick,
+  onUp,
+  onDown,
   onEdit,
 }: {
   row: Budget & { spent: number; remaining: number; ratio: number };
+  reorder?: boolean;
+  canUp?: boolean;
+  canDown?: boolean;
+  drag?: { onPointerDown: (e: ReactPointerEvent) => void; onContextMenu: (e: ReactMouseEvent) => void };
+  consumeClick?: () => boolean;
+  onUp?: () => void;
+  onDown?: () => void;
   onEdit: () => void;
 }) {
   const t = useT();
@@ -431,11 +491,14 @@ function CategoryBudgetRow({
   const over = row.remaining < 0;
   const name = cat ? categoryPath(cat, categories, locale) : pickName(locale, row.label, row.labelZh);
   return (
-    <div className="flex items-stretch border-t border-line first:border-0">
+    <div className={cn("flex items-stretch border-t border-line first:border-0", reorder && "icon-wiggle")} data-drag-id={row.id}>
       <button
         type="button"
         className="tr-press block min-w-0 flex-1 px-4 py-3 text-left"
+        {...drag}
         onClick={() => {
+          if (consumeClick?.()) return;
+          if (reorder) return;
           if (!row.categoryId) {
             onEdit();
             return;
@@ -478,9 +541,20 @@ function CategoryBudgetRow({
           <ChevronRight className="size-4 shrink-0 text-faint" />
         </div>
       </button>
-      <button type="button" aria-label={t.tx.edit} className="tr-press grid w-11 shrink-0 place-items-center text-muted" onClick={onEdit}>
-        <Pencil className="size-4" />
-      </button>
+      {reorder ? (
+        <div className="flex flex-col justify-center border-l border-line">
+          <button type="button" aria-label={t.common.moveUp} disabled={!canUp} className="grid size-8 place-items-center text-accent disabled:text-faint" onClick={onUp}>
+            <ChevronUp className="size-4" />
+          </button>
+          <button type="button" aria-label={t.common.moveDown} disabled={!canDown} className="grid size-8 place-items-center text-accent disabled:text-faint" onClick={onDown}>
+            <ChevronDown className="size-4" />
+          </button>
+        </div>
+      ) : (
+        <button type="button" aria-label={t.tx.edit} className="tr-press grid w-11 shrink-0 place-items-center text-muted" onClick={onEdit}>
+          <Pencil className="size-4" />
+        </button>
+      )}
     </div>
   );
 }
@@ -535,6 +609,7 @@ function CategoryBudgetForm({ initial, month, onDone }: { initial: Budget | null
       labelZh: cat.nameZh,
       monthly: capN,
       spent: 0,
+      sortOrder: initial?.sortOrder,
     });
     toast(t.add.savedToast);
     onDone();

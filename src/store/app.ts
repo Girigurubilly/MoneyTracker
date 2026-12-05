@@ -163,6 +163,7 @@ type Dispatchers = {
   addCategory: (c: Category) => Promise<void>;
   updateCategory: (c: Category) => Promise<void>;
   reorderCategories: (ids: string[]) => Promise<void>;
+  reorderBudgets: (ids: string[]) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
   updateMortgage: (m: Mortgage) => Promise<void>;
   updateRetirement: (r: RetirementInputs & { id: string }) => Promise<void>;
@@ -358,11 +359,11 @@ function wantsBlankBook(): boolean {
   }
 }
 
-function markDemoReady(): void {
+function markDemoReady(opts?: { onboard?: boolean }) {
   try {
     localStorage.setItem(DEMO_REV_KEY, DEMO_REV);
     localStorage.removeItem(BLANK_KEY);
-    localStorage.setItem("hk-life-money-onboarded", "1");
+    if (opts?.onboard !== false) localStorage.setItem("hk-life-money-onboarded", "1");
   } catch {
     /* ignore */
   }
@@ -376,7 +377,7 @@ function markBlankBook(): void {
   }
 }
 
-async function seedDb() {
+async function seedDb(opts?: { onboard?: boolean }) {
   const sample = buildSample();
   const ret = { id: "base", ...seedRetirement };
   await idb().transaction("rw", idb().tables, async () => {
@@ -410,7 +411,7 @@ async function seedDb() {
       defaultCurrency: "HKD",
     });
   });
-  markDemoReady();
+  markDemoReady(opts);
 }
 
 async function seedSkeleton() {
@@ -1094,7 +1095,9 @@ export const useApp = create<AppState>((set, get) => ({
       const builtinDemo = ids.includes("bochk");
       const emptyBook = n === 0 && txN === 0;
       if (!wantsBlankBook() && (emptyBook || (builtinDemo && demoRev !== DEMO_REV))) {
-        await seedDb();
+        // A brand-new empty book still gets the sample so the tour can offer it,
+        // but the intro itself has to stay up until they pick empty or sample.
+        await seedDb({ onboard: !emptyBook });
       } else if (n === 0 && catN === 0) {
         await seedSkeleton();
       } else {
@@ -1386,6 +1389,24 @@ export const useApp = create<AppState>((set, get) => ({
       if (!patched.length) return;
       await idb().transaction("rw", [idb().categories], async () => {
         for (const c of patched) await idb().categories.put(c);
+      });
+    });
+  },
+  reorderBudgets: (ids) => {
+    const budgets = get().budgets;
+    const next = budgets.map((b) => {
+      const idx = ids.indexOf(b.id);
+      return idx >= 0 ? { ...b, sortOrder: idx } : b;
+    });
+    set({ budgets: next });
+    const patched = ids.flatMap((id) => {
+      const row = next.find((b) => b.id === id);
+      return row ? [row] : [];
+    });
+    return enqueueReorder(async () => {
+      if (!patched.length) return;
+      await idb().transaction("rw", [idb().budgets], async () => {
+        for (const b of patched) await idb().budgets.put(b);
       });
     });
   },
