@@ -8,8 +8,8 @@ iPhone / iPhone Duo 原生殼。畫面係而家嘅 HK Life Money 網頁（https:
 
 ## 喺 Xcode 開
 
-1. 解壓，雙擊 `WodeQiantu.xcodeproj`。
-2. 左邊揀 target **WodeQiantu** → **Signing & Capabilities** → 揀你嘅 Team。
+1. 解壓，雙擊 `MyMoneyTracker.xcodeproj`。
+2. 左邊揀 target **MyMoneyTracker** → **Signing & Capabilities** → 揀你嘅 Team。
 3. 上面目的地揀你部 iPhone，或者 iPhone Duo（要 Xcode 有 iOS 27）。冇 Duo 模擬器都可以裝上真機。
 4. 按 Run。
 

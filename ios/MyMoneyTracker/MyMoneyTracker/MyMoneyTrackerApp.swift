@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct WodeQiantuApp: App {
+struct MyMoneyTrackerApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
