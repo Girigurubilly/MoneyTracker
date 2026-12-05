@@ -40,7 +40,7 @@ export function TodayScreen() {
     <div className="flex min-h-[calc(100dvh-4.25rem)] flex-col rail:min-h-dvh">
       <header className="budget-hero px-4 pb-4 pt-[max(0.7rem,env(safe-area-inset-top))] short:pb-2 short:pt-[max(0.35rem,env(safe-area-inset-top))]">
         <div className="flex items-end justify-between gap-2">
-          <h1 className="whitespace-nowrap text-3xl font-extrabold tracking-tight short:text-2xl">{monthTitle(selected, locale)}</h1>
+          <h1 className="min-w-0 truncate text-3xl font-extrabold tracking-tight short:text-2xl">{monthTitle(selected, locale)}</h1>
           <div className="mb-0.5 flex shrink-0 items-center">
             <button
               type="button"

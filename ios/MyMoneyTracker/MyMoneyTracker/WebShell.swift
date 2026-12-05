@@ -6,12 +6,45 @@ enum AppSite {
     static let home = URL(string: "https://girigurubilly.github.io/MoneyTracker/")!
 }
 
+/// Full-screen host. The web view stays clear of the iPhone Duo side toolbar
+/// (and a landscape notch) while still drawing under the status bar.
+final class DuoSafeHost: UIView {
+    let web: WKWebView
+
+    init(web: WKWebView) {
+        self.web = web
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        addSubview(web)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let inset = safeAreaInsets
+        web.frame = CGRect(
+            x: inset.left,
+            y: 0,
+            width: max(0, bounds.width - inset.left - inset.right),
+            height: bounds.height
+        )
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+}
+
 struct WebShell: UIViewRepresentable {
     let url: URL
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func makeUIView(context: Context) -> DuoSafeHost {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         // Lets the page's service worker run (iOS 16.4+) so a later open works with no signal.
@@ -19,7 +52,7 @@ struct WebShell: UIViewRepresentable {
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.allowsInlineMediaPlayback = true
         let native = WKUserScript(
-            source: "document.documentElement.dataset.native='ios';",
+            source: "document.documentElement.dataset.native='ios';document.documentElement.dataset.nativeInset='1';",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
@@ -45,10 +78,10 @@ struct WebShell: UIViewRepresentable {
         context.coordinator.web = web
         context.coordinator.refresh = refresh
         web.load(URLRequest(url: url))
-        return web
+        return DuoSafeHost(web: web)
     }
 
-    func updateUIView(_ web: WKWebView, context: Context) {}
+    func updateUIView(_ host: DuoSafeHost, context: Context) {}
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         weak var web: WKWebView?

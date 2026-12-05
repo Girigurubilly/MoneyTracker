@@ -370,6 +370,8 @@ export type Category = {
   adhocDefault?: boolean;
   defaultAccountId?: string;
   parentId?: string;
+  /** Order among siblings in the add-expense icon grid. */
+  sortOrder?: number;
   fireSpendKind?: FireSpendKind;
   /** Housing / mortgage behaviour. Unset = infer from name until the category is saved. */
   special?: CategorySpecial;

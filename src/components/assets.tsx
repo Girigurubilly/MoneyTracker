@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import {
   Building2,
   ChevronDown,
@@ -36,6 +36,7 @@ import { netWorthNow, countsInNetWorth } from "@/lib/calc/networth";
 import { toHkd } from "@/lib/calc/fx";
 import { depositsOutsideBalances } from "@/lib/calc/deposits";
 import { accountsInGroup, BALANCE_GROUP_ORDER, isKidVisibleAccount, nextSortOrder } from "@/lib/accounts";
+import { moveId, useHoldDrag } from "@/lib/hold-drag";
 import {
   ACCOUNT_TYPE_OPTIONS,
   groupForType,
@@ -100,6 +101,21 @@ export function AssetsScreen() {
   const [editingId, setEditingId] = useState<string | null | "new">(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [reorder, setReorder] = useState(false);
+  const reorderAccounts = useApp((s) => s.reorderAccounts);
+  const { bind, consumeClick } = useHoldDrag({
+    armed: reorder,
+    onArm: () => setReorder(true),
+    onMove: (fromId, overId) => {
+      const rows = useApp.getState().accounts;
+      const from = rows.find((a) => a.id === fromId);
+      const over = rows.find((a) => a.id === overId);
+      if (!from || !over || groupForType(from.type) !== groupForType(over.type)) return;
+      const ids = accountsInGroup(rows, groupForType(from.type)).map((a) => a.id);
+      const next = moveId(ids, fromId, overId);
+      if (next === ids) return;
+      void reorderAccounts(next);
+    },
+  });
   const [showHidden, setShowHidden] = useState(false);
   const labels: Record<AccountGroup, string> = {
     cash: t.assets.cash,
@@ -186,6 +202,8 @@ export function AssetsScreen() {
                 reorder={reorder}
                 canUp={i > 0}
                 canDown={i < rows.length - 1}
+                drag={bind(a.id)}
+                consumeClick={consumeClick}
                 onEdit={() => openAccount(a.id)}
               />
             ))}
@@ -276,12 +294,19 @@ function AccountCard({
   reorder,
   canUp,
   canDown,
+  drag,
+  consumeClick,
   onEdit,
 }: {
   a: Account;
   reorder: boolean;
   canUp: boolean;
   canDown: boolean;
+  drag?: {
+    onPointerDown: (e: ReactPointerEvent) => void;
+    onContextMenu: (e: ReactMouseEvent) => void;
+  };
+  consumeClick?: () => boolean;
   onEdit: () => void;
 }) {
   const locale = useUi((s) => s.locale);
@@ -302,9 +327,23 @@ function AccountCard({
   const tone = TYPE_TONE[a.type] ?? "bg-accent-soft text-accent";
   const negative = a.balance < 0;
   return (
-    <div className="flex items-stretch overflow-hidden rounded-2xl bg-elevated shadow-[0_6px_18px_rgba(15,23,42,0.05)]">
-      <button type="button" className="tr-press flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left" onClick={onEdit}>
-        <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl", tone)}>
+    <div
+      data-drag-id={a.id}
+      className="flex items-stretch overflow-hidden rounded-2xl bg-elevated shadow-[0_6px_18px_rgba(15,23,42,0.05)]"
+    >
+      <button
+        type="button"
+        className="tr-press flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left"
+        onClick={() => {
+          if (consumeClick?.()) return;
+          onEdit();
+        }}
+      >
+        <span
+          data-drag-id={a.id}
+          {...drag}
+          className={cn("grid size-11 shrink-0 place-items-center rounded-2xl", tone, reorder && "icon-wiggle")}
+        >
           <TypeGlyph type={a.type} />
         </span>
         <span className="min-w-0 flex-1">

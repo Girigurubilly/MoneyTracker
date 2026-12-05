@@ -257,7 +257,7 @@ export function pickerGroups(categories: Category[]): { parent: Category; childr
   for (const p of parents) {
     if (isMortgagePrincipalCategory(p) || isMortgageInterestCategory(p)) continue;
     const children = categories.filter((c) => c.parentId === p.id);
-    groups.push({ parent: p, children });
+    groups.push({ parent: p, children: sortCategories(children) });
   }
   if (housing) {
     const g = groups.find((x) => x.parent.id === housing.id);
@@ -268,7 +268,13 @@ export function pickerGroups(categories: Category[]): { parent: Category; childr
           if (!g.children.some((x) => x.id === c.id)) g.children.push(c);
         }
       }
+      g.children = sortCategories(g.children);
     }
   }
-  return groups;
+  return sortCategories(groups.map((g) => g.parent)).map((parent) => groups.find((g) => g.parent.id === parent.id)!);
+}
+
+function sortCategories(rows: Category[]): Category[] {
+  if (!rows.some((c) => c.sortOrder != null)) return rows;
+  return [...rows].sort((a, b) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9));
 }

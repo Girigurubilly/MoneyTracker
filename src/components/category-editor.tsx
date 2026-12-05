@@ -107,6 +107,7 @@ function CategoryEditorBody({
       fireSpendKind: nextKind === "expense" && fireKind ? fireKind : undefined,
       special: nextKind === "expense" ? special : "none",
       tax: nextKind === "expense" ? tax : false,
+      sortOrder: initial?.sortOrder,
     };
     if (initial) await update(row);
     else await add(row);

@@ -31,7 +31,7 @@ export function OnboardingScreen() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-background px-6 pb-8 pt-[max(2.5rem,env(safe-area-inset-top))]">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-background pb-8 pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(2.5rem,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between">
         <div className="flex gap-1">
           {pages.map((_, i) => (

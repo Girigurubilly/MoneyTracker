@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, Pencil } from "lucide-react";
 import { CategoryIcon } from "@/components/category-icon";
@@ -12,6 +12,7 @@ import type { Category, FxRate, Transaction, TxType } from "@/lib/types";
 import { useApp } from "@/store/app";
 import { useT, useUi } from "@/store/ui";
 import { cn } from "@/lib/utils";
+import { moveId, useHoldDrag } from "@/lib/hold-drag";
 
 export function TypeSwitch({
   value,
@@ -92,6 +93,7 @@ export function CategoryPicker({
   const [editMode, setEditMode] = useState(!!manageOnly);
   const [editOpen, setEditOpen] = useState(false);
   const [editInitial, setEditInitial] = useState<Category | null>(null);
+  const reorderCategories = useApp((s) => s.reorderCategories);
   const groups = useMemo(
     () => pickerGroups(categories.filter((c) => c.kind === kind)),
     [categories, kind],
@@ -99,6 +101,27 @@ export function CategoryPicker({
   const month = monthKey();
   const spent = useMemo(() => spentByCategory(txs, categories, rates, month), [txs, categories, rates, month]);
   const tiles = parent ? (groups.find((g) => g.parent.id === parent.id)?.children ?? []) : groups.map((g) => g.parent);
+  const tileKey = tiles.map((c) => c.id).join("|");
+  const [order, setOrder] = useState<string[]>(() => tiles.map((c) => c.id));
+  const orderRef = useRef(order);
+  orderRef.current = order;
+  useEffect(() => {
+    const next = tiles.map((c) => c.id);
+    setOrder(next);
+    orderRef.current = next;
+  }, [tileKey]);
+  const shown = order.map((id) => tiles.find((c) => c.id === id)).filter((c): c is Category => Boolean(c));
+  const { bind, consumeClick } = useHoldDrag({
+    armed: editMode,
+    onArm: () => setEditMode(true),
+    onMove: (fromId, overId) => {
+      const next = moveId(orderRef.current, fromId, overId);
+      if (next === orderRef.current) return;
+      orderRef.current = next;
+      setOrder(next);
+      void reorderCategories(next);
+    },
+  });
   const selected = categories.find((c) => c.id === selectedId);
   const parentRatio = parent
     ? ringRatio(budgets.find((b) => b.categoryId === parent.id)?.monthly ?? 0, spent.get(parent.id) ?? 0)
@@ -226,11 +249,21 @@ export function CategoryPicker({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-4">
         <div className="grid grid-cols-4 gap-x-2 gap-y-5">
-          {tiles.map((c) => {
+          {shown.map((c) => {
             const ratio = ringRatio(budgets.find((b) => b.categoryId === c.id)?.monthly ?? 0, spent.get(c.id) ?? 0);
             const isOn = selectedId === c.id || (!parent && selected?.parentId === c.id);
             return (
-              <button key={c.id} type="button" onClick={() => onTile(c)} className="flex min-h-11 flex-col items-center gap-2">
+              <button
+                key={c.id}
+                type="button"
+                data-drag-id={c.id}
+                {...bind(c.id)}
+                onClick={() => {
+                  if (consumeClick()) return;
+                  onTile(c);
+                }}
+                className={cn("flex min-h-11 flex-col items-center gap-2", editMode && "icon-wiggle")}
+              >
                 <span className="relative">
                   <BudgetRing ratio={ratio} size={64}>
                     <span

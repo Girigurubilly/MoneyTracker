@@ -101,6 +101,16 @@ function idb() {
   return d;
 }
 
+let reorderQueue: Promise<unknown> = Promise.resolve();
+function enqueueReorder(job: () => Promise<void>): Promise<void> {
+  const run = reorderQueue.then(job, job);
+  reorderQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
 async function persistTripLinks(get: () => AppState, set: (p: Partial<AppState>) => void) {
   const next = patchAutoTrips(get().transactions, get().trips, travelCategoryIds(get));
   const changed = next.filter((tx, i) => tx !== get().transactions[i]);
@@ -148,9 +158,11 @@ type Dispatchers = {
   updateAccount: (a: Account) => Promise<void>;
   deleteAccount: (id: string) => Promise<boolean>;
   moveAccount: (id: string, dir: number) => Promise<void>;
+  reorderAccounts: (ids: string[]) => Promise<void>;
   moveAccountToGroup: (id: string, group: AccountGroup | "fx") => Promise<void>;
   addCategory: (c: Category) => Promise<void>;
   updateCategory: (c: Category) => Promise<void>;
+  reorderCategories: (ids: string[]) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
   updateMortgage: (m: Mortgage) => Promise<void>;
   updateRetirement: (r: RetirementInputs & { id: string }) => Promise<void>;
@@ -1305,6 +1317,24 @@ export const useApp = create<AppState>((set, get) => ({
     const map = new Map(patched.map((a) => [a.id, a]));
     set({ accounts: accounts.map((a) => map.get(a.id) ?? a) });
   },
+  reorderAccounts: (ids) => {
+    const accounts = get().accounts;
+    const next = accounts.map((a) => {
+      const idx = ids.indexOf(a.id);
+      return idx >= 0 ? { ...a, sortOrder: idx } : a;
+    });
+    set({ accounts: next });
+    const patched = ids.flatMap((id) => {
+      const row = next.find((a) => a.id === id);
+      return row ? [row] : [];
+    });
+    return enqueueReorder(async () => {
+      if (!patched.length) return;
+      await idb().transaction("rw", [idb().accounts], async () => {
+        for (const a of patched) await idb().accounts.put(a);
+      });
+    });
+  },
   moveAccountToGroup: async (id, group) => {
     const accounts = get().accounts;
     const acc = accounts.find((a) => a.id === id);
@@ -1340,6 +1370,24 @@ export const useApp = create<AppState>((set, get) => ({
   addCategory: async (c) => {
     await idb().categories.add(c);
     set({ categories: [...get().categories, c] });
+  },
+  reorderCategories: (ids) => {
+    const categories = get().categories;
+    const next = categories.map((c) => {
+      const idx = ids.indexOf(c.id);
+      return idx >= 0 ? { ...c, sortOrder: idx } : c;
+    });
+    set({ categories: next });
+    const patched = ids.flatMap((id, idx) => {
+      const row = next.find((c) => c.id === id);
+      return row ? [row] : [];
+    });
+    return enqueueReorder(async () => {
+      if (!patched.length) return;
+      await idb().transaction("rw", [idb().categories], async () => {
+        for (const c of patched) await idb().categories.put(c);
+      });
+    });
   },
   updateCategory: async (c) => {
     const prev = get().categories;

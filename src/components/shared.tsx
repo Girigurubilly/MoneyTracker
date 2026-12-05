@@ -26,19 +26,19 @@ export function ScreenHeader({
 }) {
   if (backTo || onBack) {
     return (
-      <header className="budget-hero relative flex items-center justify-between px-2 pb-3 pt-[max(0.45rem,env(safe-area-inset-top))] short:pb-2">
+      <header className="budget-hero relative flex items-center justify-between gap-2 px-2 pb-3 pt-[max(0.45rem,env(safe-area-inset-top))] short:pb-2">
         <BackControl backTo={backTo} onBack={onBack} />
-        <h1 className="absolute left-1/2 max-w-[58%] -translate-x-1/2 truncate text-center text-base font-extrabold tracking-tight">
+        <h1 className="pointer-events-none absolute left-1/2 max-w-[46%] -translate-x-1/2 truncate text-center text-base font-extrabold tracking-tight">
           {title}
         </h1>
-        <div className="flex min-h-11 min-w-11 items-center justify-end pr-2">{right}</div>
+        <div className="relative z-[1] flex min-h-11 min-w-11 shrink-0 items-center justify-end pr-2">{right}</div>
       </header>
     );
   }
   return (
-    <header className="budget-hero flex items-end justify-between px-5 pb-4 pt-[max(0.7rem,env(safe-area-inset-top))] short:pb-2 short:pt-[max(0.35rem,env(safe-area-inset-top))]">
-      <h1 className={cn("font-extrabold tracking-tight", large ? "text-3xl short:text-2xl" : "text-xl")}>{title}</h1>
-      {right}
+    <header className="budget-hero flex items-end justify-between gap-3 px-5 pb-4 pt-[max(0.7rem,env(safe-area-inset-top))] short:pb-2 short:pt-[max(0.35rem,env(safe-area-inset-top))]">
+      <h1 className={cn("min-w-0 truncate font-extrabold tracking-tight", large ? "text-3xl short:text-2xl" : "text-xl")}>{title}</h1>
+      <div className="shrink-0">{right}</div>
     </header>
   );
 }
@@ -372,7 +372,7 @@ export function TransactionRow({ tx, onClick, showDate }: { tx: Transaction; onC
       </div>
       <span
         className={cn(
-          "shrink-0",
+          "max-w-[58%] shrink-0 text-right",
           transfer ? "text-muted" : spend ? "text-expense" : "text-income",
         )}
       >
