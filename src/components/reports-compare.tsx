@@ -234,26 +234,14 @@ export function YearComparePage() {
       </div>
 
       {projected && proj ? (
-        <div className="mx-4 mt-3 grid grid-cols-3 gap-2 rounded-xl bg-elevated px-3 py-3 text-center">
-          <div>
-            <div className="text-[11px] text-muted">{t.reports.yearlyEarn}</div>
-            <div className="mt-0.5 text-sm font-semibold tabular-nums text-income">{money(proj.thisIncome, "HKD")}</div>
-          </div>
-          <div>
-            <div className="text-[11px] text-muted">{t.reports.yearlyExpense}</div>
-            <div className="mt-0.5 text-sm font-semibold tabular-nums text-expense">{money(proj.thisExpense, "HKD")}</div>
-          </div>
-          <div>
-            <div className="text-[11px] text-muted">{t.reports.yearlySaving}</div>
-            <div
-              className={cn(
-                "mt-0.5 text-sm font-semibold tabular-nums",
-                proj.thisSaving >= 0 ? "text-income" : "text-expense",
-              )}
-            >
-              {money(proj.thisSaving, "HKD")}
-            </div>
-          </div>
+        <div className="mx-4 mt-3 divide-y divide-line rounded-xl bg-elevated px-4">
+          <ProjLine label={t.reports.yearlyEarn} value={money(proj.thisIncome, "HKD")} tone="text-income" />
+          <ProjLine label={t.reports.yearlyExpense} value={money(proj.thisExpense, "HKD")} tone="text-expense" />
+          <ProjLine
+            label={t.reports.yearlySaving}
+            value={money(proj.thisSaving, "HKD")}
+            tone={proj.thisSaving >= 0 ? "text-income" : "text-expense"}
+          />
         </div>
       ) : null}
 
@@ -271,10 +259,10 @@ export function YearComparePage() {
       {chart.length ? (
         <div className="mt-3 h-64 px-1">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chart} margin={{ left: 4, right: 8, top: 8, bottom: 8 }}>
+            <BarChart data={chart} margin={{ left: 0, right: 8, top: 8, bottom: 8 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-line)" />
               <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--color-muted)" }} interval={0} angle={-18} textAnchor="end" height={48} />
-              <YAxis tick={{ fontSize: 10, fill: "var(--color-muted)" }} width={44} />
+              <YAxis tick={{ fontSize: 10, fill: "var(--color-muted)" }} width={40} tickFormatter={axisHkd} />
               <Tooltip
                 formatter={(value) => money(Number(value) || 0, "HKD")}
                 contentStyle={{ background: "var(--color-elevated)", border: "1px solid var(--color-line)", borderRadius: 12 }}
@@ -329,4 +317,22 @@ export function YearComparePage() {
       </div>
     </div>
   );
+}
+
+function ProjLine({ label, value, tone }: { label: string; value: string; tone: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-2.5">
+      <span className="shrink-0 text-[11px] text-muted">{label}</span>
+      <span className={cn("min-w-0 text-right text-sm font-semibold tabular-nums", tone)}>{value}</span>
+    </div>
+  );
+}
+
+function axisHkd(value: number): string {
+  const n = Number(value) || 0;
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "−" : "";
+  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`;
+  if (abs >= 1_000) return `${sign}${Math.round(abs / 1_000)}k`;
+  return `${sign}${Math.round(abs)}`;
 }

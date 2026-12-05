@@ -558,18 +558,18 @@ export function OfficialAnswerCard({
           <div className="mb-3 text-[11px] font-medium text-muted">{t.reports.officialPathHint.replace("{retire}", String(officialAge))}</div>
         ) : null}
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-background px-3 py-2">
+          <div className="min-w-0 rounded-xl bg-background px-3 py-2">
             <div className="text-[11px] text-muted">{t.reports.fundingNeed}</div>
-            <div className={cn("mt-0.5 font-semibold tabular-nums", compact ? "text-lg" : "text-xl")}>{money(need, "HKD")}</div>
+            <div className={cn("mt-0.5 break-all font-semibold leading-tight tabular-nums", compact ? "text-sm" : "text-base")}>{money(need, "HKD")}</div>
           </div>
-          <div className="rounded-xl bg-background px-3 py-2">
+          <div className="min-w-0 rounded-xl bg-background px-3 py-2">
             <div className="text-[11px] text-muted">{t.reports.nowHave}</div>
-            <div className={cn("mt-0.5 font-semibold tabular-nums", compact ? "text-lg" : "text-xl")}>{money(investable, "HKD")}</div>
+            <div className={cn("mt-0.5 break-all font-semibold leading-tight tabular-nums", compact ? "text-sm" : "text-base")}>{money(investable, "HKD")}</div>
           </div>
         </div>
         <div className="mt-3">
           <div className="text-[11px] text-muted">{t.reports.nowGapLabel}</div>
-          <div className={cn("font-semibold tabular-nums", gapToneClass(gapTone), compact ? "text-xl" : "text-2xl")}>
+          <div className={cn("break-all font-semibold leading-tight tabular-nums", gapToneClass(gapTone), compact ? "text-lg" : "text-xl")}>
             {nowGapLabel} {money(Math.abs(shownNowGap), "HKD")}
           </div>
           <p className="mt-1 text-[11px] leading-4 text-muted">{t.reports.nowGapHint}</p>
