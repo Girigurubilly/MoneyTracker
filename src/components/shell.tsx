@@ -14,8 +14,10 @@ import { AddFlow } from "@/components/add-sheet";
 import { SearchFlow } from "@/components/search-sheet";
 import { TxDetail } from "@/components/tx-detail";
 import { TripLinkCatcher, TripProposal } from "@/components/trip-proposal";
+import { AddLinkCatcher } from "@/components/add-link-catcher";
 import { TripEstimateSheet } from "@/components/trip-estimate";
 import { stashTripHash } from "@/lib/trip-link";
+import { stashAddLinkSearch } from "@/lib/add-link";
 import { assetUrl } from "@/lib/base";
 import { isApplyingRemote, markLocalEdit, runDailyDriveSync, syncWithDrive } from "@/lib/drive-sync";
 import { runDailyOpen } from "@/lib/daily-open";
@@ -37,6 +39,8 @@ export function AppGate({ children }: { children: ReactNode }) {
     window.name = "money-tracker";
     // Onboarding redirect drops the hash; keep a #proposal= / #link= for after it.
     stashTripHash(window.location.hash);
+    // Same for Shortcuts add-transaction query (?add=expense&…).
+    stashAddLinkSearch(window.location.search);
     void (async () => {
       await hydrate();
       setOnboarded(readOnboarded());
@@ -86,6 +90,7 @@ export function AppGate({ children }: { children: ReactNode }) {
       <TxDetail />
       <TripProposal />
       <TripLinkCatcher />
+      <AddLinkCatcher />
       <TripEstimateSheet />
       <InfoDialog />
       <LocalEditMark />

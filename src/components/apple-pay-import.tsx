@@ -182,6 +182,11 @@ export function ApplePayImport({ onClose }: { onClose: () => void }) {
         </button>
       </header>
       <p className="rt-enter px-5 pb-3 pt-2 text-xs leading-5 text-muted">{t.add.appleHint}</p>
+      <p className="px-5 pb-2 text-xs leading-5 text-muted">
+        <span className="font-medium text-foreground">{t.add.walletShortcut}</span>
+        {" — "}
+        {t.add.walletShortcutHint} {t.add.walletShortcutUrl}
+      </p>
       <div className="px-4 pb-3">
         <label className="tr-press inline-flex h-11 items-center rounded-xl bg-accent px-4 text-sm font-medium text-on-accent">
           {busy ? t.add.appleReading : t.add.applePick}

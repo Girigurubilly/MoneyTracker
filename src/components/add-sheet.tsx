@@ -32,6 +32,7 @@ export function AddFlow() {
   const open = useUi((s) => s.addOpen);
   const type = useUi((s) => s.addType);
   const wallet = useUi((s) => s.addOctopus);
+  const session = useUi((s) => s.addSession);
   const pickType = useUi((s) => s.openAdd);
   const pickWallet = useUi((s) => s.openOctopus);
   const close = useUi((s) => s.closeAdd);
@@ -43,7 +44,7 @@ export function AddFlow() {
   }
   return (
     <Overlay open onClose={close} variant="page">
-      <AddBody key={type} initialType={type} onClose={close} />
+      <AddBody key={`${type}-${session}`} initialType={type} onClose={close} />
     </Overlay>
   );
 }
@@ -106,20 +107,22 @@ function AddBody({ initialType, onClose }: { initialType: TxType; onClose: () =>
   const transactions = useApp((s) => s.transactions);
   const moneyAccounts = moneyAccountsForPicker(accounts, { kid });
   const presetAccount = useUi((s) => s.addAccountId);
+  const prefill = useUi((s) => s.addPrefill);
+  const clearAddPrefill = useUi((s) => s.clearAddPrefill);
   const pickWallet = useUi((s) => s.openOctopus);
   const initialAccountId =
     presetAccount && moneyAccounts.some((a) => a.id === presetAccount) ? presetAccount : (moneyAccounts[0]?.id ?? "");
   const [type, setType] = useState<TxType>(initialType);
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(() => prefill?.amount ?? "");
   const [currency, setCurrency] = useState<Currency>(
-    () => accountFiat(accounts.find((a) => a.id === initialAccountId)?.currency) ?? defaultCurrency,
+    () => prefill?.currency ?? accountFiat(accounts.find((a) => a.id === initialAccountId)?.currency) ?? defaultCurrency,
   );
   const [destAmount, setDestAmount] = useState("");
   const [destLocked, setDestLocked] = useState(false);
-  const [date, setDate] = useState(selectedDate || todayISO());
+  const [date, setDate] = useState(prefill?.date || selectedDate || todayISO());
   const [time, setTime] = useState(clockNow);
   const [accountId, setAccountId] = useState(initialAccountId);
-  const currencyManual = useRef(false);
+  const currencyManual = useRef(Boolean(prefill?.currency));
   const [toAccountId, setToAccountId] = useState(
     moneyAccounts.find((a) => a.id !== moneyAccounts[0]?.id)?.id ?? defaultMortgageAccountId(accounts) ?? "",
   );
@@ -130,8 +133,11 @@ function AddBody({ initialType, onClose }: { initialType: TxType; onClose: () =>
     if (tripTouched.current) return;
     setTripId(tripForDate(trips, date) ?? "");
   }, [trips, date]);
-  const [payee, setPayee] = useState("");
+  const [payee, setPayee] = useState(() => prefill?.payee ?? "");
   const noteDismissed = useRef(false);
+  useEffect(() => {
+    clearAddPrefill();
+  }, [clearAddPrefill]);
   const noteSuggestions = useMemo(
     () => (type === "expense" ? recentNoteLabels(transactions, categoryId) : []),
     [type, transactions, categoryId],
@@ -146,7 +152,7 @@ function AddBody({ initialType, onClose }: { initialType: TxType; onClose: () =>
   const adhocTouched = useRef(false);
   const [paid, setPaid] = useState(true);
   const [field, setField] = useState<AmountField>("amount");
-  const [extra, setExtra] = useState<ExtraPanel>(null);
+  const [extra, setExtra] = useState<ExtraPanel>(() => (prefill?.payee ? "note" : null));
   const cat = categories.find((c) => c.id === categoryId);
   const mortgageKind = mortgageEntryKind(cat, categories);
   const canSplit = type !== "income" && type !== "miles" && canSplitMortgage(mortgageKind);

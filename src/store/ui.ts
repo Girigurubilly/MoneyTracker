@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { isCategoryIconName, NAV_SLOTS, type NavSlot } from "@/lib/nav-icons";
 import type { CategoryIconName, Locale, TodayView, TxType } from "@/lib/types";
+import type { AddPrefill } from "@/lib/add-link";
 import { todayISO } from "@/lib/format";
 import { messages, type Messages } from "@/lib/i18n";
 import {
@@ -64,6 +65,8 @@ type UiState = {
   addOpen: boolean;
   addType: TxType | null;
   addAccountId: string | null;
+  addPrefill: AddPrefill | null;
+  addSession: number;
   addOctopus: boolean;
   searchOpen: boolean;
   txDetailId: string | null;
@@ -86,9 +89,10 @@ type UiState = {
   setSelectedDate: (iso: string) => void;
   setTodayView: (v: TodayView) => void;
   openAddPicker: () => void;
-  openAdd: (t: TxType, accountId?: string) => void;
+  openAdd: (t: TxType, accountId?: string, prefill?: AddPrefill | null) => void;
   openOctopus: () => void;
   closeAdd: () => void;
+  clearAddPrefill: () => void;
   closeOctopus: () => void;
   setSearchOpen: (v: boolean) => void;
   setTxDetailId: (id: string | null) => void;
@@ -122,6 +126,8 @@ export const useUi = create<UiState>((set, get) => ({
   addOpen: false,
   addType: null,
   addAccountId: null,
+  addPrefill: null,
+  addSession: 0,
   addOctopus: false,
   searchOpen: false,
   txDetailId: null,
@@ -225,10 +231,19 @@ export const useUi = create<UiState>((set, get) => ({
   },
   setSelectedDate: (iso) => set({ selectedDate: iso }),
   setTodayView: (v) => set({ todayView: v }),
-  openAddPicker: () => set({ addOpen: true, addType: null, addAccountId: null, addOctopus: false }),
-  openAdd: (t, accountId) => set({ addOpen: true, addType: t, addAccountId: accountId ?? null, addOctopus: false }),
+  openAddPicker: () => set({ addOpen: true, addType: null, addAccountId: null, addPrefill: null, addOctopus: false }),
+  openAdd: (t, accountId, prefill) =>
+    set((s) => ({
+      addOpen: true,
+      addType: t,
+      addAccountId: accountId ?? null,
+      addPrefill: prefill ?? null,
+      addSession: s.addSession + 1,
+      addOctopus: false,
+    })),
   openOctopus: () => set((s) => ({ addOpen: true, addType: s.addType ?? "expense", addOctopus: true })),
-  closeAdd: () => set({ addOpen: false, addType: null, addAccountId: null, addOctopus: false }),
+  closeAdd: () => set({ addOpen: false, addType: null, addAccountId: null, addPrefill: null, addOctopus: false }),
+  clearAddPrefill: () => set({ addPrefill: null }),
   closeOctopus: () => set({ addOctopus: false }),
   setSearchOpen: (v) => set({ searchOpen: v }),
   setTxDetailId: (id) => set({ txDetailId: id }),
