@@ -145,16 +145,18 @@ export function ComposerShell({
   header,
   children,
   keypad,
+  sideKeys = false,
 }: {
   header: ReactNode;
   children: ReactNode;
   keypad: ReactNode;
+  sideKeys?: boolean;
 }) {
   return (
-    <div className="flex min-h-full flex-col">
-      {header}
-      <div className="flex-1">{children}</div>
-      <div className="sticky bottom-0 z-10">{keypad}</div>
+    <div className={cn("flex min-h-full flex-col", sideKeys && "composer-side-keys")}>
+      <div className="composer-head">{header}</div>
+      <div className="composer-body min-h-0 flex-1">{children}</div>
+      <div className="composer-keys sticky bottom-0 z-10">{keypad}</div>
     </div>
   );
 }

@@ -357,6 +357,7 @@ function AddBody({ initialType, onClose }: { initialType: TxType; onClose: () =>
 
   return (
     <ComposerShell
+      sideKeys
       header={
         <header className="flex items-center justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
           <button type="button" className="h-11 min-w-11 px-2 text-sm text-accent" onClick={onClose}>

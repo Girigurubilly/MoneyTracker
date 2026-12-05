@@ -23,12 +23,56 @@ import { isApplyingRemote, markLocalEdit, runDailyDriveSync, syncWithDrive } fro
 import { runDailyOpen } from "@/lib/daily-open";
 import { isNativeApp, scheduleNativePush, syncNativeStore } from "@/lib/native-store";
 
+let booted = false;
+let bootTask: Promise<void> | null = null;
+
+/** Hydrate and the iCloud check once per app session. Each tab used to mount
+ *  its own gate, so every tap replayed this and flashed the startup screen. */
+function bootApp() {
+  if (!bootTask) {
+    bootTask = (async () => {
+      try {
+        window.name = "money-tracker";
+        stashTripHash(window.location.hash);
+        stashAddLinkSearch(window.location.search);
+        await useApp.getState().hydrate();
+        let onboard = readOnboarded();
+        const untouchedSample = (accounts: { id: string }[], transactions: { createdAt?: string }[]) =>
+          accounts.some((a) => a.id === "bochk") && transactions.every((t) => !t.createdAt);
+        const book = useApp.getState();
+        const emptyBook = book.accounts.length === 0 && book.transactions.length === 0;
+        if (!onboard && !emptyBook && !untouchedSample(book.accounts, book.transactions)) onboard = true;
+        if (isNativeApp()) {
+          const s = useApp.getState();
+          const result = await syncNativeStore({
+            exportSnapshot: s.exportSnapshot,
+            replaceAll: s.replaceAll,
+            accounts: s.accounts,
+            transactions: s.transactions,
+          });
+          if (result === "pulled") {
+            const live = useApp.getState();
+            const stillEmpty = live.accounts.length === 0 && live.transactions.length === 0;
+            if (!stillEmpty && !untouchedSample(live.accounts, live.transactions)) onboard = true;
+          }
+        }
+        useUi.getState().setOnboarded(onboard);
+        applyPwaIcon(readSavedPwaIcon());
+        if ("serviceWorker" in navigator) {
+          void navigator.serviceWorker.register(assetUrl("sw.js")).catch(() => undefined);
+        }
+      } finally {
+        booted = true;
+      }
+    })();
+  }
+  return bootTask;
+}
+
 export function AppGate({ children }: { children: ReactNode }) {
   const ready = useApp((s) => s.ready);
-  const hydrate = useApp((s) => s.hydrate);
   const onboarded = useUi((s) => s.onboarded);
-  const setOnboarded = useUi((s) => s.setOnboarded);
-  const [gateReady, setGateReady] = useState(false);
+  const [gateReady, setGateReady] = useState(booted);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const theme = useUi((s) => s.theme);
   const access = useUi((s) => s.accessMode);
@@ -37,44 +81,19 @@ export function AppGate({ children }: { children: ReactNode }) {
   const replay = search?.replay === true || search?.replay === "1" || search?.replay === "true";
 
   useEffect(() => {
-    // Fixed name so TripPlanner reuses this tab (target="money-tracker") instead of opening another.
-    window.name = "money-tracker";
-    // Onboarding redirect drops the hash; keep a #proposal= / #link= for after it.
-    stashTripHash(window.location.hash);
-    // Same for Shortcuts add-transaction query (?add=expense&…).
-    stashAddLinkSearch(window.location.search);
-    void (async () => {
-      await hydrate();
-      let onboard = readOnboarded();
-      const untouchedSample = (accounts: { id: string }[], transactions: { createdAt?: string }[]) =>
-        accounts.some((a) => a.id === "bochk") && transactions.every((t) => !t.createdAt);
-      const book = useApp.getState();
-      const emptyBook = book.accounts.length === 0 && book.transactions.length === 0;
-      // The sample is only there so the tour can offer it. A real book must not
-      // go through that choice — "start empty" would wipe it.
-      if (!onboard && !emptyBook && !untouchedSample(book.accounts, book.transactions)) onboard = true;
-      if (isNativeApp()) {
-        const s = useApp.getState();
-        const result = await syncNativeStore({
-          exportSnapshot: s.exportSnapshot,
-          replaceAll: s.replaceAll,
-          accounts: s.accounts,
-          transactions: s.transactions,
-        });
-        if (result === "pulled") {
-          const live = useApp.getState();
-          const stillEmpty = live.accounts.length === 0 && live.transactions.length === 0;
-          if (!stillEmpty && !untouchedSample(live.accounts, live.transactions)) onboard = true;
-        }
-      }
-      setOnboarded(onboard);
-      setGateReady(true);
-    })();
-    applyPwaIcon(readSavedPwaIcon());
-    if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register(assetUrl("sw.js")).catch(() => undefined);
-    }
-  }, [hydrate, setOnboarded]);
+    let cancel = false;
+    void bootApp().then(
+      () => {
+        if (!cancel) setGateReady(true);
+      },
+      () => {
+        if (!cancel) setGateReady(true);
+      },
+    );
+    return () => {
+      cancel = true;
+    };
+  }, []);
 
   const onboardedNow = onboarded || (ready && readOnboarded());
 

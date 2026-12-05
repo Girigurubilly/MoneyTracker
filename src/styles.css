@@ -1030,6 +1030,44 @@ html[data-side-nav] .app-shell > .app-main {
   margin-left: 0;
 }
 
+/* Duo inner screen only (portrait 669×867, landscape 951×585).
+   The cover display and a normal iPhone stay as a stacked keypad. */
+@media (min-width: 640px) and (min-height: 520px) {
+  .composer-side-keys {
+    display: grid;
+    height: calc(100dvh - max(1rem, env(safe-area-inset-bottom, 0px)));
+    max-height: calc(100dvh - max(1rem, env(safe-area-inset-bottom, 0px)));
+    min-height: 0;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr) clamp(16rem, 38vw, 24rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "head head"
+      "body keys";
+  }
+  .composer-side-keys > .composer-head {
+    grid-area: head;
+  }
+  .composer-side-keys > .composer-body {
+    grid-area: body;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .composer-side-keys > .composer-keys {
+    grid-area: keys;
+    position: static;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 0;
+    border-left: 1px solid var(--color-line);
+    background: var(--color-background);
+  }
+  .composer-side-keys > .composer-keys > * {
+    border-top-width: 0;
+  }
+}
+
 @keyframes icon-wiggle {
   0%,
   100% { transform: rotate(-1.4deg); }

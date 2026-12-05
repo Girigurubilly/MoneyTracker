@@ -1,5 +1,4 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { AppGate } from "@/components/shell";
 
 export const Route = createFileRoute("/reports")({
   ssr: false,
@@ -7,9 +6,5 @@ export const Route = createFileRoute("/reports")({
 });
 
 function Layout() {
-  return (
-    <AppGate>
-      <Outlet />
-    </AppGate>
-  );
+  return <Outlet />;
 }

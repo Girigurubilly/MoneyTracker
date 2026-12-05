@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppGate } from "@/components/shell";
 import { OnboardingScreen } from "@/components/onboarding";
 
 export const Route = createFileRoute("/onboarding")({
@@ -11,9 +10,5 @@ export const Route = createFileRoute("/onboarding")({
 });
 
 function Page() {
-  return (
-    <AppGate>
-      <OnboardingScreen />
-    </AppGate>
-  );
+  return <OnboardingScreen />;
 }
