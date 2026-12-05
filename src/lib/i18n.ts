@@ -1560,7 +1560,7 @@ export const messages = {
       retirement: "The main official number is the earliest age you can retire, at your current income and savings rate, and still spend the monthly amount you set through the plan-through age. That age uses the same year-by-year path as the amounts needed and expected on a planned retirement day. Inflation is applied to retirement living costs. Cash, investments and locked pots (such as MPF) can be assumed to grow at different rates; the official path grows usable assets at the before- and after-retirement rates. Your home is shown separately and is not treated as living money unless you choose to sell or take a reverse mortgage. Income and spend-now use a figure you typed when set, otherwise the last-12-month ledger average (already take-home). After retirement there is no salary. The sticky bar shows this official age.",
       trip: "Annual travel = travel-category spending plus anything you linked to a trip this year ÷ your annual travel budget. If no annual budget is set, the sum of trip budgets is used instead. Everyday categories inside trip dates are not linked automatically. The linked / unlinked split explains why the ring can be higher than trip cards. Trip meals: use a subcategory under your travel category, or link the spend to a trip.",
     },
-    common: { edit: "Edit", done: "Done", none: "None", info: "Info", coming: "Coming later.", close: "Close", back: "Back", name: "Name", delete: "Delete", cancel: "Cancel", pickDate: "Choose date", moveUp: "Move up", moveDown: "Move down", prevMonth: "Previous month", nextMonth: "Next month", currency: "Currency", decrease: "Decrease", increase: "Increase", moreInfo: "More info" },
+    common: { edit: "Edit", done: "Done", none: "None", info: "Info", coming: "Coming later.", close: "Close", back: "Back", name: "Name", delete: "Delete", cancel: "Cancel", pickDate: "Choose date", moveUp: "Move up", moveDown: "Move down", reorder: "Reorder", prevMonth: "Previous month", nextMonth: "Next month", currency: "Currency", decrease: "Decrease", increase: "Increase", moreInfo: "More info" },
     onboarding: {
       title: "HK Life Money",
       body: "Private money tracking for Hong Kong. Records stay on this device.",
@@ -3159,7 +3159,7 @@ export const messages = {
       retirement: "最主要嘅正式數字，係按而家收入同儲蓄速度，幾多歲先至可以退休，而且之後仍然按你設定嘅每月生活費用到計劃最後嗰歲。呢個歲數同退休當日需要／預計會有，都係用同一條逐年路徑。通脹會加喺退休生活費度。現金、投資同鎖定帳戶（例如強積金）可以有唔同增長假設；正式路徑會用退休前回報同退休後回報去滾存可動用資產。自住物業分開顯示，唔當生活費，除非你選擇賣樓或逆按揭。收入同而家開支：有人手填就用你填嘅數，否則用近 12 個月帳本平均（已經係實收）。退休後冇薪金。頂部黏住條會顯示呢個正式退休年齡。",
       trip: "全年旅遊 = 本年旅遊分類開支，加你連結到旅程嘅開支 ÷ 你設嘅全年旅遊預算。未設全年預算時，會改用各旅程預算合計。行程日期內嘅日常分類唔會自動連結。「已連結／未連結」解釋點解環形圖可以高過旅程卡。旅途用餐可以用旅遊分類下嘅細項，或者將開支連結到旅程。",
     },
-    common: { edit: "編輯", done: "完成", none: "無", info: "說明", coming: "稍後提供。", close: "關閉", back: "返回", name: "名稱", delete: "刪除", cancel: "取消", pickDate: "選擇日期", moveUp: "上移", moveDown: "下移", prevMonth: "上個月", nextMonth: "下個月", currency: "貨幣", decrease: "減少", increase: "增加", moreInfo: "詳細說明" },
+    common: { edit: "編輯", done: "完成", none: "無", info: "說明", coming: "稍後提供。", close: "關閉", back: "返回", name: "名稱", delete: "刪除", cancel: "取消", pickDate: "選擇日期", moveUp: "上移", moveDown: "下移", reorder: "重新排序", prevMonth: "上個月", nextMonth: "下個月", currency: "貨幣", decrease: "減少", increase: "增加", moreInfo: "詳細說明" },
     onboarding: {
       title: "HK Life Money",
       body: "為香港而設的私密理財紀錄。資料只留在此裝置。",

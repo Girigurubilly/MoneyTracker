@@ -1,5 +1,5 @@
 import { useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from "react";
-import { Plus, ChevronRight, ChevronDown, ChevronUp, Pencil, Wallet } from "lucide-react";
+import { Plus, ChevronRight, ChevronDown, ChevronUp, Pencil, Wallet, GripVertical } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { InfoButton, Overlay } from "@/components/shared";
@@ -32,6 +32,8 @@ import { cn } from "@/lib/utils";
 import { useApp, newId } from "@/store/app";
 import { useT, useUi } from "@/store/ui";
 import { moveId, useHoldDrag } from "@/lib/hold-drag";
+import { useIosReorder } from "@/lib/ios-reorder";
+import { isNativeApp } from "@/lib/native-store";
 import { WishlistBlock } from "@/components/wishlist";
 import { defaultMortgageAccountId, moneyAccountsForPicker } from "@/lib/accounts";
 import { mortgageFromRegulars } from "@/lib/calc/housing";
@@ -92,8 +94,9 @@ export function BudgetScreen() {
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [reorder, setReorder] = useState(false);
+  const native = isNativeApp();
   const reorderBudgets = useApp((s) => s.reorderBudgets);
-  const { bind, consumeClick } = useHoldDrag({
+  const { bind: bindWeb, consumeClick: consumeWeb } = useHoldDrag({
     armed: reorder,
     onArm: () => setReorder(true),
     onMove: (fromId, overId) => {
@@ -107,6 +110,22 @@ export function BudgetScreen() {
       void reorderBudgets(next);
     },
   });
+  const { bind: bindIos, consumeClick: consumeIos } = useIosReorder({
+    onArm: () => setReorder(true),
+    onDrop: (fromId, overId, group) => {
+      if (group !== "budgets" || overId === fromId) return;
+      const ids = useApp
+        .getState()
+        .budgets.filter((b) => b.id !== MONTH_TOTAL_BUDGET_ID)
+        .sort((a, b) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9))
+        .map((b) => b.id);
+      const next = !overId ? [...ids.filter((id) => id !== fromId), fromId] : moveId(ids, fromId, overId);
+      if (next === ids || next.join() === ids.join()) return;
+      void reorderBudgets(next);
+    },
+  });
+  const bind = native ? (id: string) => bindIos(id, reorder) : bindWeb;
+  const consumeClick = native ? consumeIos : consumeWeb;
 
   function moveBudget(id: string, dir: -1 | 1) {
     const ids = categoryActuals.map((b) => b.id);
@@ -261,7 +280,11 @@ export function BudgetScreen() {
         title={t.budget.byCategory}
         action={
           <div className="flex items-center">
-            {reorder ? (
+            {native ? (
+              <button type="button" className="h-11 px-2 text-sm font-bold text-accent" onClick={() => setReorder((v) => !v)}>
+                {reorder ? t.common.done : t.common.edit}
+              </button>
+            ) : reorder ? (
               <button type="button" className="h-11 px-2 text-sm font-bold text-accent" onClick={() => setReorder(false)}>
                 {t.common.done}
               </button>
@@ -289,12 +312,13 @@ export function BudgetScreen() {
           </button>
         </div>
       ) : (
-        <div className="mx-4 overflow-hidden rounded-xl bg-elevated">
+        <div className="mx-4 overflow-hidden rounded-xl bg-elevated" data-drop-group={native ? "budgets" : undefined}>
           {categoryActuals.map((b, i) => (
             <CategoryBudgetRow
               key={b.id}
               row={b}
               reorder={reorder}
+              native={native}
               canUp={i > 0}
               canDown={i < categoryActuals.length - 1}
               drag={bind(b.id)}
@@ -308,6 +332,7 @@ export function BudgetScreen() {
               }
             />
           ))}
+          {native && reorder ? <div data-drop-end className="h-3" /> : null}
         </div>
       )}
 
@@ -463,6 +488,7 @@ function SectionHead({
 function CategoryBudgetRow({
   row,
   reorder,
+  native,
   canUp,
   canDown,
   drag,
@@ -473,6 +499,7 @@ function CategoryBudgetRow({
 }: {
   row: Budget & { spent: number; remaining: number; ratio: number };
   reorder?: boolean;
+  native?: boolean;
   canUp?: boolean;
   canDown?: boolean;
   drag?: { onPointerDown: (e: ReactPointerEvent) => void; onContextMenu: (e: ReactMouseEvent) => void };
@@ -491,11 +518,15 @@ function CategoryBudgetRow({
   const over = row.remaining < 0;
   const name = cat ? categoryPath(cat, categories, locale) : pickName(locale, row.label, row.labelZh);
   return (
-    <div className={cn("flex items-stretch border-t border-line first:border-0", reorder && "icon-wiggle")} data-drag-id={row.id}>
+    <div
+      className={cn("flex items-stretch border-t border-line first:border-0", reorder && !native && "icon-wiggle")}
+      data-drag-id={row.id}
+      {...(native ? drag : undefined)}
+    >
       <button
         type="button"
         className="tr-press block min-w-0 flex-1 px-4 py-3 text-left"
-        {...drag}
+        {...(native ? undefined : drag)}
         onClick={() => {
           if (consumeClick?.()) return;
           if (reorder) return;
@@ -538,10 +569,14 @@ function CategoryBudgetRow({
               <div className="mt-0.5 text-xs text-watch">{t.budget.unlinked}</div>
             )}
           </div>
-          <ChevronRight className="size-4 shrink-0 text-faint" />
+          <ChevronRight className={cn("size-4 shrink-0 text-faint", reorder && native && "hidden")} />
         </div>
       </button>
-      {reorder ? (
+      {reorder && native ? (
+        <span data-reorder-handle aria-label={t.common.reorder} className="grid w-11 shrink-0 touch-none place-items-center text-faint">
+          <GripVertical className="size-5" />
+        </span>
+      ) : reorder ? (
         <div className="flex flex-col justify-center border-l border-line">
           <button type="button" aria-label={t.common.moveUp} disabled={!canUp} className="grid size-8 place-items-center text-accent disabled:text-faint" onClick={onUp}>
             <ChevronUp className="size-4" />

@@ -160,6 +160,7 @@ type Dispatchers = {
   moveAccount: (id: string, dir: number) => Promise<void>;
   reorderAccounts: (ids: string[]) => Promise<void>;
   moveAccountToGroup: (id: string, group: AccountGroup | "fx") => Promise<void>;
+  placeAccount: (id: string, group: AccountGroup, beforeId: string | null) => Promise<void>;
   addCategory: (c: Category) => Promise<void>;
   updateCategory: (c: Category) => Promise<void>;
   reorderCategories: (ids: string[]) => Promise<void>;
@@ -1369,6 +1370,47 @@ export const useApp = create<AppState>((set, get) => ({
     };
     await idb().accounts.put(row);
     set({ accounts: accounts.map((a) => (a.id === id ? row : a)) });
+  },
+  placeAccount: (id, group, beforeId) => {
+    const accounts = get().accounts;
+    const acc = accounts.find((a) => a.id === id);
+    if (!acc || beforeId === id) return Promise.resolve();
+    const fromGroup = groupForType(acc.type);
+    const staying = fromGroup === group;
+    const type = staying ? acc.type : defaultTypeForGroup(group);
+    const moved: Account = staying
+      ? acc
+      : {
+          ...acc,
+          group,
+          type,
+          currency: type === "miles" ? "MILES" : acc.currency === "MILES" ? "HKD" : acc.currency,
+          includeInNetWorth: type === "miles" ? false : acc.includeInNetWorth,
+        };
+    const pool = accounts.map((a) => (a.id === id ? moved : a));
+    const destIds = accountsInGroup(pool, group)
+      .map((a) => a.id)
+      .filter((x) => x !== id);
+    let at = beforeId ? destIds.indexOf(beforeId) : destIds.length;
+    if (at < 0) at = destIds.length;
+    destIds.splice(at, 0, id);
+    const order = new Map<string, number>();
+    destIds.forEach((x, i) => order.set(x, i));
+    if (!staying) accountsInGroup(pool, fromGroup).forEach((a, i) => order.set(a.id, i));
+    const changed = new Set(order.keys());
+    const next = pool.map((a) => (order.has(a.id) ? { ...a, sortOrder: order.get(a.id) } : a));
+    const same =
+      staying &&
+      accountsInGroup(accounts, group).map((a) => a.id).join() === destIds.join();
+    if (same) return Promise.resolve();
+    set({ accounts: next });
+    const patched = next.filter((a) => changed.has(a.id));
+    return enqueueReorder(async () => {
+      if (!patched.length) return;
+      await idb().transaction("rw", [idb().accounts], async () => {
+        for (const a of patched) await idb().accounts.put(a);
+      });
+    });
   },
   addCategory: async (c) => {
     await idb().categories.add(c);

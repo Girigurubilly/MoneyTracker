@@ -13,6 +13,7 @@ import {
   Plus,
   TrendingUp,
   Wallet,
+  GripVertical,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -37,6 +38,8 @@ import { toHkd } from "@/lib/calc/fx";
 import { depositsOutsideBalances } from "@/lib/calc/deposits";
 import { accountsInGroup, BALANCE_GROUP_ORDER, isKidVisibleAccount, nextSortOrder } from "@/lib/accounts";
 import { moveId, useHoldDrag } from "@/lib/hold-drag";
+import { useIosReorder } from "@/lib/ios-reorder";
+import { isNativeApp } from "@/lib/native-store";
 import {
   ACCOUNT_TYPE_OPTIONS,
   groupForType,
@@ -101,8 +104,10 @@ export function AssetsScreen() {
   const [editingId, setEditingId] = useState<string | null | "new">(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [reorder, setReorder] = useState(false);
+  const native = isNativeApp();
   const reorderAccounts = useApp((s) => s.reorderAccounts);
-  const { bind, consumeClick } = useHoldDrag({
+  const placeAccount = useApp((s) => s.placeAccount);
+  const { bind: bindWeb, consumeClick: consumeWeb } = useHoldDrag({
     armed: reorder,
     onArm: () => setReorder(true),
     onMove: (fromId, overId) => {
@@ -116,6 +121,15 @@ export function AssetsScreen() {
       void reorderAccounts(next);
     },
   });
+  const { bind: bindIos, consumeClick: consumeIos } = useIosReorder({
+    onArm: () => setReorder(true),
+    onDrop: (fromId, overId, group) => {
+      if (!group) return;
+      void placeAccount(fromId, group as AccountGroup, overId);
+    },
+  });
+  const bind = native ? (id: string) => bindIos(id, reorder) : bindWeb;
+  const consumeClick = native ? consumeIos : consumeWeb;
   const [showHidden, setShowHidden] = useState(false);
   const labels: Record<AccountGroup, string> = {
     cash: t.assets.cash,
@@ -188,18 +202,19 @@ export function AssetsScreen() {
       {groups.map((g) => {
         const rows = accountsInGroup(visible, g.id);
         const depositRows = g.id === "cash" && !kid ? outsideDeposits : [];
-        if (!rows.length && !depositRows.length) return null;
+        if (!rows.length && !depositRows.length && !(native && reorder)) return null;
         const counted = rows.filter((a) => countsInNetWorth(a));
         const total =
           counted.reduce((s, a) => s + toHkd(a.balance, a.currency, rates), 0) +
           depositRows.reduce((s, d) => s + toHkd(d.amount, d.currency, rates), 0);
         return (
-          <AssetSection key={g.id} label={g.label} total={total} currencyHint="HKD" enter>
+          <AssetSection key={g.id} label={g.label} total={total} currencyHint="HKD" enter dropGroup={native ? g.id : undefined}>
             {rows.map((a, i) => (
               <AccountCard
                 key={a.id}
                 a={a}
                 reorder={reorder}
+                native={native}
                 canUp={i > 0}
                 canDown={i < rows.length - 1}
                 drag={bind(a.id)}
@@ -207,6 +222,7 @@ export function AssetsScreen() {
                 onEdit={() => openAccount(a.id)}
               />
             ))}
+            {native && reorder ? <div data-drop-end className="h-3" /> : null}
             {depositRows.map((d) => (
               <Link key={d.id} to="/reports/deposits" className="tr-press flex items-center gap-3 rounded-2xl bg-elevated px-3 py-3 shadow-[0_6px_18px_rgba(15,23,42,0.05)]">
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#e8f8ee] text-[#1f7a3a]">
@@ -271,15 +287,17 @@ function AssetSection({
   currencyHint,
   children,
   enter,
+  dropGroup,
 }: {
   label: string;
   total: number;
   currencyHint: MoneyUnit;
   children: ReactNode;
   enter?: boolean;
+  dropGroup?: AccountGroup;
 }) {
   return (
-    <div className={cn("mb-5", enter && "rt-enter")}>
+    <div className={cn("mb-5", enter && "rt-enter")} data-drop-group={dropGroup}>
       <div className="flex items-baseline justify-between px-5 pb-2">
         <h2 className="text-sm font-medium text-muted">{label}</h2>
         <span className="text-xs tabular-nums text-muted">{money(total, currencyHint)}</span>
@@ -292,6 +310,7 @@ function AssetSection({
 function AccountCard({
   a,
   reorder,
+  native,
   canUp,
   canDown,
   drag,
@@ -300,6 +319,7 @@ function AccountCard({
 }: {
   a: Account;
   reorder: boolean;
+  native?: boolean;
   canUp: boolean;
   canDown: boolean;
   drag?: {
@@ -331,13 +351,14 @@ function AccountCard({
       data-drag-id={drag ? a.id : undefined}
       className={cn(
         "flex items-stretch overflow-hidden rounded-2xl bg-elevated shadow-[0_6px_18px_rgba(15,23,42,0.05)]",
-        reorder && "icon-wiggle",
+        reorder && !native && "icon-wiggle",
       )}
+      {...(native ? drag : undefined)}
     >
       <button
         type="button"
         className="tr-press flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left"
-        {...drag}
+        {...(native ? undefined : drag)}
         onClick={() => {
           if (consumeClick?.()) return;
           if (reorder) return;
@@ -364,7 +385,11 @@ function AccountCard({
           className={cn("text-base font-semibold", negative ? "text-expense" : "")}
         />
       </button>
-      {reorder ? (
+      {reorder && native ? (
+        <span data-reorder-handle aria-label={t.common.reorder} className="grid w-11 shrink-0 touch-none place-items-center text-faint">
+          <GripVertical className="size-5" />
+        </span>
+      ) : reorder ? (
         <div className="flex flex-col justify-center gap-1 border-l border-line px-1 py-1">
           <select
             aria-label={t.assets.moveTo}
