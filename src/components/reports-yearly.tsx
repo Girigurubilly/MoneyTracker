@@ -4,7 +4,7 @@ import { renderYearlyBriefMarkdown } from "@/lib/calc/yearly-brief";
 import { money, todayISO } from "@/lib/format";
 import { Enter, useCountUp } from "@/components/retire-ux";
 import { Overlay, ScreenHeader } from "@/components/shared";
-import { ReportAiButton, ReportAiSheet } from "@/components/report-ai-sheet";
+import { ReportAiSheet } from "@/components/report-ai-sheet";
 import { ActiveKeypad, ComposerHeader, ComposerShell } from "@/components/txn-composer";
 import { cn } from "@/lib/utils";
 import { MONTH_TOTAL_BUDGET_ID } from "@/lib/types";
@@ -109,7 +109,15 @@ export function YearlyPage() {
 
   return (
     <div className="pb-24">
-      <ScreenHeader title={t.reports.yearlyTitleYear.replace("{year}", String(viewYear))} backTo="/reports" />
+      <ScreenHeader
+        title={t.reports.yearlyTitleYear.replace("{year}", String(viewYear))}
+        backTo="/reports"
+        right={
+          <button type="button" className="px-2 text-sm font-medium text-accent" onClick={() => setAi(true)}>
+            {t.reports.exportBriefShort}
+          </button>
+        }
+      />
 
       <div className="mx-4 mb-2 flex gap-2">
         <button
@@ -241,7 +249,6 @@ export function YearlyPage() {
         </button>
       </div>
 
-      <ReportAiButton onClick={() => setAi(true)} />
       {ai ? (
         <ReportAiSheet
           title={t.reports.exportBrief}

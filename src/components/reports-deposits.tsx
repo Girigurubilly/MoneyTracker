@@ -102,9 +102,14 @@ export function DepositsPage({ backTo = "/reports" }: { backTo?: "/reports" | "/
         title={t.reports.deposits}
         backTo={backTo}
         right={
-          <button type="button" aria-label={t.reports.addDeposit} className="grid size-11 place-items-center text-accent" onClick={() => setEditing("new")}>
-            <Plus className="size-6" />
-          </button>
+          <div className="flex items-center">
+            <button type="button" className="px-2 text-sm font-medium text-accent" onClick={() => setAi(true)}>
+              {t.reports.exportBriefShort}
+            </button>
+            <button type="button" aria-label={t.reports.addDeposit} className="grid size-11 place-items-center text-accent" onClick={() => setEditing("new")}>
+              <Plus className="size-6" />
+            </button>
+          </div>
         }
       />
 
@@ -135,13 +140,6 @@ export function DepositsPage({ backTo = "/reports" }: { backTo?: "/reports" | "/
         </div>
       </div>
 
-      <button
-        type="button"
-        className="mx-4 mb-4 flex h-11 w-[calc(100%-2rem)] items-center justify-center rounded-xl bg-elevated text-sm font-medium"
-        onClick={() => setAi(true)}
-      >
-        {t.reports.exportBrief}
-      </button>
       {ai ? <DepositBriefSheet onClose={() => setAi(false)} /> : null}
 
       <div className="mx-4 mb-5 rounded-2xl bg-elevated px-4 py-3">

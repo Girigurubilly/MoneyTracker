@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { AdhocEditor, PostAdhocSheet } from "@/components/budget";
 import { AmountWithHkd } from "@/components/currency-field";
 import { ScreenHeader } from "@/components/shared";
-import { ReportAiButton, ReportAiSheet } from "@/components/report-ai-sheet";
+import { ReportAiSheet } from "@/components/report-ai-sheet";
 import { renderAdhocBriefMarkdown } from "@/lib/calc/adhoc-brief";
 import { adhocSettled } from "@/lib/calc/budget";
 import { toHkd } from "@/lib/calc/fx";
@@ -129,13 +129,17 @@ export function AdhocPlanPage() {
         title={t.more.adhocPlan}
         backTo="/more"
         right={
-          <button type="button" className="shrink-0 px-2 text-sm font-medium text-accent" onClick={() => openAdd(thisMonth)}>
-            {t.budget.addShort}
-          </button>
+          <div className="flex items-center">
+            <button type="button" className="px-2 text-sm font-medium text-accent" onClick={() => setAi(true)}>
+              {t.reports.exportBriefShort}
+            </button>
+            <button type="button" className="shrink-0 px-2 text-sm font-medium text-accent" onClick={() => openAdd(thisMonth)}>
+              {t.budget.addShort}
+            </button>
+          </div>
         }
       />
       <p className="rt-enter px-5 pb-2 text-xs leading-5 text-muted">{t.budget.adhocPlanHint}</p>
-      <ReportAiButton onClick={() => setAi(true)} />
       {ai ? (
         <ReportAiSheet
           title={t.reports.exportBrief}

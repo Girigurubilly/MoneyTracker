@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChevronRight } from "lucide-react";
 import { ScreenHeader } from "@/components/shared";
-import { ReportAiButton, ReportAiSheet } from "@/components/report-ai-sheet";
+import { ReportAiSheet } from "@/components/report-ai-sheet";
 import { renderYearCompareMarkdown } from "@/lib/calc/compare-brief";
 import { yearProjectionCompare } from "@/lib/calc/deposits";
 import { money, todayISO } from "@/lib/format";
@@ -137,7 +137,15 @@ export function YearComparePage() {
 
   return (
     <div className="pb-10">
-      <ScreenHeader title={t.reports.yearCompare} backTo="/reports" />
+      <ScreenHeader
+        title={t.reports.yearCompare}
+        backTo="/reports"
+        right={
+          <button type="button" className="px-2 text-sm font-medium text-accent" onClick={() => setAi(true)}>
+            {t.reports.exportBriefShort}
+          </button>
+        }
+      />
       <div className="mx-4 grid grid-cols-3 rounded-xl bg-elevated p-1">
         {modes.map(({ id, label }) => (
           <button
@@ -245,7 +253,6 @@ export function YearComparePage() {
         </div>
       ) : null}
 
-      <ReportAiButton onClick={() => setAi(true)} />
       {ai ? (
         <ReportAiSheet
           title={t.reports.exportBrief}
