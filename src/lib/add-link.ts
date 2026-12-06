@@ -197,7 +197,23 @@ export function addPrefillFromDraft(draft: AddLinkDraft, accountId?: string): { 
   };
 }
 
-/** Pull `add=…` from a query string or from a `#add=…` hash. iOS `webapp://` keeps the hash and drops `?`. */
+/** Pull `add=…` from a query string, a `#add=…` hash, or a clipboard line starting with `mtadd`. */
+export function addLinkQueryFromText(text: string): string {
+  const raw = String(text || "").trim();
+  if (!raw) return "";
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    /* keep the raw text */
+  }
+  const fromUrl = addLinkQueryFromHref(decoded);
+  if (fromUrl) return fromUrl;
+  const body = decoded.replace(/^mtadd[:\s]+/i, "").trim();
+  const q = body.startsWith("?") ? body : `?${body}`;
+  return hasAddLinkParam(q) ? q : "";
+}
+
 export function addLinkQueryFromHref(href: string): string {
   const raw = String(href || "");
   if (!raw) return "";
@@ -219,7 +235,7 @@ export function addLinkQueryFromHref(href: string): string {
 
 export function stashAddLinkSearch(search: string): void {
   if (typeof sessionStorage === "undefined") return;
-  const q = addLinkQueryFromHref(search);
+  const q = addLinkQueryFromText(search);
   if (!q) return;
   try {
     sessionStorage.setItem(PENDING_ADD, q.startsWith("?") ? q : `?${q}`);
@@ -230,7 +246,7 @@ export function stashAddLinkSearch(search: string): void {
 
 export function pendingAddLinkSearch(): string {
   if (typeof window === "undefined") return "";
-  const live = addLinkQueryFromHref(window.location.href);
+  const live = addLinkQueryFromText(window.location.href);
   if (live) return live;
   try {
     return sessionStorage.getItem(PENDING_ADD) || "";

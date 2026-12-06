@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   addLinkOpenUrlTemplate,
   addLinkQueryFromHref,
+  addLinkQueryFromText,
   addPrefillFromDraft,
   buildAddLinkPayee,
   hasAddLinkParam,
@@ -108,6 +109,14 @@ describe("parseAddLinkSearch", () => {
     );
     const draft = parseAddLinkSearch(q);
     assert.equal(draft?.amount, 12.5);
+    assert.equal(draft?.merchant, "Cafe de Coral");
+    assert.equal(draft?.cardHint, "HSBC");
+  });
+
+  it("reads a clipboard line that does not need a URL", () => {
+    const q = addLinkQueryFromText("mtadd add=expense&amount=38&merchant=Cafe de Coral&card=HSBC");
+    const draft = parseAddLinkSearch(q);
+    assert.equal(draft?.amount, 38);
     assert.equal(draft?.merchant, "Cafe de Coral");
     assert.equal(draft?.cardHint, "HSBC");
   });
