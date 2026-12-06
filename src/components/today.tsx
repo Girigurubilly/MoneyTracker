@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, MapPinned, Plus, Search, Wallet } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, MapPinned, Plus, Search } from "lucide-react";
 import { Hairline, InfoButton, ProgressRing, TransactionRow } from "@/components/shared";
 import { AmountWithHkd } from "@/components/currency-field";
 import { dateRangeLabel, longDate, mdLabel, money, monthGrid, monthTitle, shiftMonth, todayISO, weekdayLabels } from "@/lib/format";
@@ -6,7 +6,7 @@ import { pickName } from "@/lib/i18n";
 import { Link } from "@tanstack/react-router";
 import { activityDates, plannedIso, monthStats } from "@/lib/derived";
 import { MONTH_TOTAL_BUDGET_ID } from "@/lib/types";
-import { chargedIso, forecastTone, regularDueDatesInMonth, regularSettledInMonth } from "@/lib/calc/budget";
+import { chargedIso, regularDueDatesInMonth, regularSettledInMonth } from "@/lib/calc/budget";
 import { toHkd } from "@/lib/calc/fx";
 import { cashflowSide } from "@/lib/calc/ledger";
 import type { AdhocBudget, Locale, MoneyUnit, Recurring, Transaction } from "@/lib/types";
@@ -195,11 +195,10 @@ function TodayBody({ covering }: { covering: Trip[] }) {
   const stats = monthStats(transactions, budgets, categories, rates, selected, recurring, adhoc, targetMode);
   const cap = stats.actuals.find((b) => b.id === MONTH_TOTAL_BUDGET_ID) ?? stats.actuals.find((b) => !b.categoryId && !b.theme);
   const spentNow = stats.flow.expense;
-  const expected = cap?.expected ?? spentNow;
   const target = cap?.monthly ?? 0;
+  const buffer = cap?.remaining ?? (target > 0 ? target - spentNow : 0);
   const today = todayISO();
   const onThisMonth = selected.slice(0, 7) === today.slice(0, 7);
-  const ringTone = forecastTone(target > 0 ? spentNow / target : 0);
   const paid = transactions.filter((x) => x.date === selected && !x.planned && x.type !== "miles").sort((a, b) => b.id.localeCompare(a.id));
   let dayIncome = 0;
   let dayExpense = 0;
@@ -314,24 +313,28 @@ function TodayBody({ covering }: { covering: Trip[] }) {
       ) : null}
       {onThisMonth ? (
         <>
-          <h2 className="px-5 pb-2 pt-2 text-[15px] font-extrabold uppercase tracking-wide text-accent">{t.today.goals}</h2>
-          <Link to="/budget" className="tr-press mx-4 mb-2 flex items-center gap-3 rounded-xl bg-elevated px-4 py-3.5 text-left">
-            <span className="relative">
-              <ProgressRing value={target ? spentNow / target : 0} size={40} stroke={3} tone={ringTone} draw />
-              <span className={cn("pointer-events-none absolute inset-0 grid place-items-center", ringTone === "expense" ? "text-expense" : ringTone === "watch" ? "text-watch" : "text-income")}>
-                <Wallet className="size-3.5" />
+          <h2 className="px-5 pb-1 pt-1 text-[15px] font-extrabold uppercase tracking-wide text-accent">{t.today.goals}</h2>
+          <Link to="/budget" className="tr-press mx-4 mb-2 block rounded-xl bg-elevated px-4 py-3 text-left">
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-muted">
+                {t.budget.spent} <span className="font-semibold tabular-nums text-foreground">{money(spentNow, "HKD")}</span>
               </span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">{t.today.expenseMonth}</span>
-              <span className="text-xs text-muted">
-                {t.budget.expectedMonth}: {money(expected, "HKD")}
-                {target > 0 ? ` · ${t.budget.monthlyTotal} ${money(target, "HKD")}` : ""}
-              </span>
-            </span>
-            <span className="text-right">
-              <span className="block text-lg font-semibold tabular-nums">{money(spentNow, "HKD")}</span>
-            </span>
+              {target > 0 ? (
+                <span className="text-right text-muted">
+                  {t.budget.leftToSpend} <span className="font-semibold tabular-nums text-foreground">{money(buffer, "HKD")}</span>
+                  <span className="text-faint"> / </span>
+                  <span className="tabular-nums">{money(target, "HKD")}</span>
+                </span>
+              ) : null}
+            </div>
+            {target > 0 ? (
+              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-ring-track">
+                <div
+                  className={cn("h-full motion-safe:transition-[width] motion-safe:duration-300", buffer < 0 ? "bg-expense" : "bg-income")}
+                  style={{ width: `${Math.min(100, Math.max(0, (buffer / target) * 100))}%` }}
+                />
+              </div>
+            ) : null}
           </Link>
         </>
       ) : null}

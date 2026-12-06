@@ -148,18 +148,18 @@ export function BudgetScreen() {
 
   return (
     <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-foreground">
-      <header className="budget-hero relative overflow-hidden px-[18px] pb-5 pt-[max(0.7rem,env(safe-area-inset-top))]">
+      <header className="budget-hero relative overflow-hidden px-[18px] pb-3 pt-[max(0.35rem,env(safe-area-inset-top))]">
         <div className="pointer-events-none absolute -right-16 -top-8 size-56 rounded-full bg-foreground/10" />
         <div className="relative flex items-center justify-between gap-3">
           <span className="budget-hero-muted text-[13px] font-bold uppercase tracking-[0.16em]">{t.budget.title}</span>
           <InfoButton k="cap" />
         </div>
-        <div className="budget-hero-muted relative mt-3 text-[13px] font-medium">{monthTitle(`${month}-01`, locale)}</div>
-        <div className="relative mt-1 text-[40px] font-extrabold leading-none tracking-tight tabular-nums">
+        <div className="budget-hero-muted relative mt-1 text-[13px] font-medium">{monthTitle(`${month}-01`, locale)}</div>
+        <div className="relative mt-0.5 text-[40px] font-extrabold leading-none tracking-tight tabular-nums">
           {money(monthSpent, "HKD")}
         </div>
-        <div className="budget-hero-muted relative mt-1.5 text-sm">{t.budget.spent}</div>
-        <div className="budget-pill relative mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium">
+        <div className="budget-hero-muted relative mt-0.5 text-sm">{t.budget.spent}</div>
+        <div className="budget-pill relative mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium">
           <span className="size-2 rounded-full bg-chart-1" />
           {monthCap > 0
             ? daysRemaining > 0

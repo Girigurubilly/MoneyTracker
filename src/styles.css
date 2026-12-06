@@ -455,7 +455,7 @@ html[data-theme="explorer"] {
   color: color-mix(in srgb, var(--color-on-accent) 72%, transparent);
 }
 .budget-hero + * {
-  margin-top: 1rem;
+  margin-top: 0.5rem;
 }
 html[data-theme="dark"] .budget-hero {
   background: linear-gradient(160deg, #10161c, #182028);
