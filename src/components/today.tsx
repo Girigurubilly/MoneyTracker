@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, MapPinned, Plus, Search } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, ClipboardPaste, MapPinned, Plus, Search } from "lucide-react";
 import { Hairline, InfoButton, ProgressRing, TransactionRow } from "@/components/shared";
 import { AmountWithHkd } from "@/components/currency-field";
 import { dateRangeLabel, longDate, mdLabel, money, monthGrid, monthTitle, shiftMonth, todayISO, weekdayLabels } from "@/lib/format";
@@ -16,6 +16,7 @@ import { plannerTripUrl, tripsCovering } from "@/lib/trip-link";
 import { tripBudgetUsed, tripDayIndex, tripDaySpent, tripMoneySplit } from "@/lib/calc/trips";
 import type { Trip } from "@/lib/types";
 import { useT, useUi, readSavedLocale } from "@/store/ui";
+import { useShortcutPaste, requestShortcutPaste } from "@/components/add-link-catcher";
 import { useEffect, useState } from "react";
 
 export function TodayScreen() {
@@ -26,6 +27,7 @@ export function TodayScreen() {
   const setSelected = useUi((s) => s.setSelectedDate);
   const openAdd = useUi((s) => s.openAdd);
   const setSearch = useUi((s) => s.setSearchOpen);
+  const offerPaste = useShortcutPaste();
   const today = todayISO();
   const trips = useApp((s) => s.trips);
   const covering = tripsCovering(trips, selected);
@@ -53,8 +55,13 @@ export function TodayScreen() {
             <button type="button" aria-label={t.today.search} onClick={() => setSearch(true)} className="tr-press grid size-11 place-items-center">
               <Search className="size-6" strokeWidth={1.7} />
             </button>
-            <button type="button" aria-label={t.add.title} onClick={() => openAdd("expense")} className="tr-press grid size-11 place-items-center">
-              <Plus className="size-7" strokeWidth={1.7} />
+            <button
+              type="button"
+              aria-label={offerPaste ? t.add.pasteShortcut : t.add.title}
+              onClick={() => (offerPaste ? requestShortcutPaste() : openAdd("expense"))}
+              className="tr-press grid size-11 place-items-center"
+            >
+              {offerPaste ? <ClipboardPaste className="size-6" strokeWidth={1.7} /> : <Plus className="size-7" strokeWidth={1.7} />}
             </button>
           </div>
         </div>
