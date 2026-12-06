@@ -34,7 +34,7 @@ function bootApp() {
       try {
         window.name = "money-tracker";
         stashTripHash(window.location.hash);
-        stashAddLinkSearch(window.location.search);
+        stashAddLinkSearch(window.location.href);
         await useApp.getState().hydrate();
         let onboard = readOnboarded();
         const untouchedSample = (accounts: { id: string }[], transactions: { createdAt?: string }[]) =>

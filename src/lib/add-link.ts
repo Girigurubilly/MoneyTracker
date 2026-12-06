@@ -197,11 +197,32 @@ export function addPrefillFromDraft(draft: AddLinkDraft, accountId?: string): { 
   };
 }
 
+/** Pull `add=…` from a query string or from a `#add=…` hash. iOS `webapp://` keeps the hash and drops `?`. */
+export function addLinkQueryFromHref(href: string): string {
+  const raw = String(href || "");
+  if (!raw) return "";
+  try {
+    const u = new URL(raw, "https://girigurubilly.github.io/MoneyTracker/");
+    if (hasAddLinkParam(u.search)) return u.search;
+    const hash = u.hash.startsWith("#") ? u.hash.slice(1) : u.hash;
+    if (hash && hasAddLinkParam(hash.startsWith("?") ? hash : `?${hash}`)) {
+      return hash.startsWith("?") ? hash : `?${hash}`;
+    }
+  } catch {
+    /* fall through to a raw scan */
+  }
+  const match = raw.match(/(?:^|[?#&])(add=(?:expense|income|1|true)(?:&[^#\s]*)?)/i);
+  if (!match) return "";
+  const q = match[1].startsWith("?") ? match[1] : `?${match[1]}`;
+  return hasAddLinkParam(q) ? q : "";
+}
+
 export function stashAddLinkSearch(search: string): void {
   if (typeof sessionStorage === "undefined") return;
-  if (!hasAddLinkParam(search)) return;
+  const q = addLinkQueryFromHref(search);
+  if (!q) return;
   try {
-    sessionStorage.setItem(PENDING_ADD, search.startsWith("?") ? search : `?${search}`);
+    sessionStorage.setItem(PENDING_ADD, q.startsWith("?") ? q : `?${q}`);
   } catch {
     /* ignore */
   }
@@ -209,7 +230,8 @@ export function stashAddLinkSearch(search: string): void {
 
 export function pendingAddLinkSearch(): string {
   if (typeof window === "undefined") return "";
-  if (hasAddLinkParam(window.location.search)) return window.location.search;
+  const live = addLinkQueryFromHref(window.location.href);
+  if (live) return live;
   try {
     return sessionStorage.getItem(PENDING_ADD) || "";
   } catch {
@@ -229,12 +251,14 @@ export function clearPendingAddLinkSearch(): void {
 export function stripAddLinkFromUrl(href?: string): string {
   const u = new URL(href || (typeof window !== "undefined" ? window.location.href : "https://example.com/"));
   for (const key of ADD_LINK_KEYS) u.searchParams.delete(key);
+  const hash = u.hash.startsWith("#") ? u.hash.slice(1) : u.hash;
+  if (hash && hasAddLinkParam(hash.startsWith("?") ? hash : `?${hash}`)) u.hash = "";
   const q = u.searchParams.toString();
   return `${u.pathname}${q ? `?${q}` : ""}${u.hash}`;
 }
 
-/** Example Open URL for Shortcuts (merchant/card still need URL encoding in the action). */
+/** Example Open URL for the Home Screen icon. `webapp://` keeps `#` and drops `?`. */
 export function addLinkOpenUrlTemplate(originPath = "https://girigurubilly.github.io/MoneyTracker/"): string {
-  const base = originPath.endsWith("/") ? originPath : `${originPath}/`;
-  return `${base}?add=expense&amount=AMOUNT&merchant=MERCHANT&card=CARD`;
+  const base = originPath.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  return `webapp://${base}/#add=expense&amount=AMOUNT&merchant=MERCHANT&card=CARD`;
 }

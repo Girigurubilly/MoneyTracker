@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   addLinkOpenUrlTemplate,
+  addLinkQueryFromHref,
   addPrefillFromDraft,
   buildAddLinkPayee,
   hasAddLinkParam,
@@ -99,6 +100,16 @@ describe("parseAddLinkSearch", () => {
     assert.equal(parseAddLinkSearch("?add=transfer&amount=1"), null);
     assert.equal(hasAddLinkParam("?add=expense&amount=1"), true);
     assert.equal(hasAddLinkParam("?foo=1"), false);
+  });
+
+  it("reads the same fields from a webapp:// hash", () => {
+    const q = addLinkQueryFromHref(
+      "webapp://girigurubilly.github.io/MoneyTracker/#add=expense&amount=12.5&merchant=Cafe%20de%20Coral&card=HSBC",
+    );
+    const draft = parseAddLinkSearch(q);
+    assert.equal(draft?.amount, 12.5);
+    assert.equal(draft?.merchant, "Cafe de Coral");
+    assert.equal(draft?.cardHint, "HSBC");
   });
 
   it("builds a prefill and never marks the draft as saved", () => {

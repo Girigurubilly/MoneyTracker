@@ -24,14 +24,14 @@ export function AddLinkCatcher() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     // Keep the query across onboarding redirects (same idea as trip hashes).
-    stashAddLinkSearch(window.location.search);
+    stashAddLinkSearch(window.location.href);
   }, []);
 
   useEffect(() => {
     if (!ready || typeof window === "undefined") return;
 
     const apply = () => {
-      stashAddLinkSearch(window.location.search);
+      stashAddLinkSearch(window.location.href);
       const raw = pendingAddLinkSearch();
       if (!raw) {
         lastApplied.current = null;
@@ -53,6 +53,11 @@ export function AddLinkCatcher() {
     };
 
     apply();
+    const queue = (window as Window & { launchQueue?: { setConsumer: (cb: (launch: { targetURL?: string }) => void) => void } }).launchQueue;
+    queue?.setConsumer((launch) => {
+      if (launch.targetURL) stashAddLinkSearch(launch.targetURL);
+      apply();
+    });
     window.addEventListener("pageshow", apply);
     window.addEventListener("focus", apply);
     return () => {
