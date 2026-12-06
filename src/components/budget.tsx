@@ -72,7 +72,6 @@ export function BudgetScreen() {
   const monthUsed = storedTotal?.expected ?? monthSpent + reserved + (targetMode === "regular" ? 0 : reservedA) + projectedRemain;
   const monthRemain = storedTotal?.remaining ?? monthCap - monthSpent - reserved - (targetMode === "regular" ? 0 : reservedA);
   const monthTone = forecastTone(monthCap > 0 ? monthUsed / monthCap : 0);
-  const heldInBar = reserved + (targetMode === "regular" ? 0 : reservedA);
   const categoryActuals = (() => {
     const rows = actuals.filter((b) => b.id !== MONTH_TOTAL_BUDGET_ID);
     if (!rows.some((b) => b.sortOrder != null)) return rows;
@@ -157,9 +156,9 @@ export function BudgetScreen() {
         </div>
         <div className="budget-hero-muted relative mt-3 text-[13px] font-medium">{monthTitle(`${month}-01`, locale)}</div>
         <div className="relative mt-1 text-[40px] font-extrabold leading-none tracking-tight tabular-nums">
-          {money(monthCap > 0 ? monthRemain : monthSpent, "HKD")}
+          {money(monthSpent, "HKD")}
         </div>
-        <div className="budget-hero-muted relative mt-1.5 text-sm">{monthCap > 0 ? t.budget.leftToSpend : t.budget.spent}</div>
+        <div className="budget-hero-muted relative mt-1.5 text-sm">{t.budget.spent}</div>
         <div className="budget-pill relative mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium">
           <span className="size-2 rounded-full bg-chart-1" />
           {monthCap > 0
@@ -180,35 +179,17 @@ export function BudgetScreen() {
               className="tr-press flex min-h-8 flex-wrap items-center gap-x-1 text-left text-sm text-muted"
             >
               <span>
-                {t.budget.spent} <span className="tabular-nums font-semibold text-foreground">{money(monthSpent, "HKD")}</span>
+                {t.budget.leftToSpend} <span className="tabular-nums font-semibold text-foreground">{money(monthRemain, "HKD")}</span>
               </span>
               <span className="text-faint">/</span>
               <span className="tabular-nums">{money(monthCap, "HKD")}</span>
               <Pencil className="size-3 text-faint" aria-label={t.budget.editCap} />
             </button>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-ring-track">
-              <div className="flex h-full w-full">
-                <div
-                  className="h-full bg-income motion-safe:transition-[width] motion-safe:duration-300"
-                  style={{ width: `${Math.min(100, (monthSpent / monthCap) * 100)}%` }}
-                />
-                <div
-                  className="h-full bg-chart-1 motion-safe:transition-[width] motion-safe:duration-300"
-                  style={{ width: `${Math.min(Math.max(0, 100 - (monthSpent / monthCap) * 100), (heldInBar / monthCap) * 100)}%` }}
-                />
-              </div>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted">
-              <span>
-                <span className="mr-1 inline-block size-1.5 rounded-full bg-income align-middle" />
-                {t.budget.barPosted}
-              </span>
-              {heldInBar > 0 ? (
-                <span>
-                  <span className="mr-1 inline-block size-1.5 rounded-full bg-chart-1 align-middle" />
-                  {t.budget.barReserved}
-                </span>
-              ) : null}
+              <div
+                className={cn("h-full motion-safe:transition-[width] motion-safe:duration-300", monthRemain < 0 ? "bg-expense" : "bg-income")}
+                style={{ width: `${Math.min(100, Math.max(0, (monthRemain / monthCap) * 100))}%` }}
+              />
             </div>
           </>
         ) : (
