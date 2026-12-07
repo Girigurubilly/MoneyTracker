@@ -78,7 +78,7 @@ export function AdhocPlanPage() {
       list.push(a);
       by.set(month, list);
     }
-    for (const list of by.values()) list.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
+    for (const list of by.values()) list.sort((a, b) => (a.paidOn || a.date).localeCompare(b.paidOn || b.date) || a.label.localeCompare(b.label));
     const months = [...by.keys()].sort();
     return {
       current: by.get(thisMonth) ?? [],

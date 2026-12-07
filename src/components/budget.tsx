@@ -940,7 +940,7 @@ function AdhocBlock({
   const [posting, setPosting] = useState<AdhocBudget | null>(null);
   const rows = useApp((s) => s.adhocBudgets)
     .filter((a) => a.month === month || a.date.startsWith(month))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
+    .sort((a, b) => (a.paidOn || a.date).localeCompare(b.paidOn || b.date) || a.label.localeCompare(b.label));
   const lump = adhocTotal(rows, month, rates);
   const otherRows = rows.filter((a) => !isTravelAdhoc(a, categories));
   const travelRows = rows.filter((a) => isTravelAdhoc(a, categories));
@@ -1122,7 +1122,7 @@ function PostAdhocBody({ item, onClose }: { item: AdhocBudget; onClose: () => vo
       tripId: item.tripId,
       tripManual: Boolean(item.tripId),
     });
-    await update({ ...item, amount: amt, currency, accountId, paidOn: today });
+    await update({ ...item, amount: amt, currency, accountId, date: today, month: today.slice(0, 7), paidOn: today });
     onClose();
   }
 
