@@ -57,7 +57,7 @@ import { accountsInGroup, countCashInNetWorth, nextSortOrder } from "@/lib/accou
 import { applyTxRules } from "@/lib/tx-rules";
 import { applyDeltas, balanceDeltas, monthKey } from "@/lib/calc/ledger";
 import { todayISO, plannedIsDue } from "@/lib/format";
-import { adhocFromTx, findPairedAdhoc, findPairedTx, isOneOffTx, txFromAdhoc } from "@/lib/adhoc-link";
+import { adhocFromTx, collapsePostedAdhocTwins, findPairedAdhoc, findPairedTx, isOneOffTx, txFromAdhoc } from "@/lib/adhoc-link";
 import { MONTH_TOTAL_BUDGET_ID } from "@/lib/types";
 
 export type AppSnapshot = {
@@ -301,10 +301,33 @@ async function loadAll(): Promise<Omit<AppState, keyof Dispatchers | "hydrate" |
     idb().retirementAssetAccess.toArray().catch(() => []),
     idb().lifePlans.toArray().catch(() => []),
   ]);
+  const collapsed = collapsePostedAdhocTwins(adhocBudgets);
+  let nextTransactions = transactions;
+  if (collapsed.dropped.length) {
+    const rewires = new Map<string, string>();
+    for (const drop of collapsed.dropped) {
+      const keep = collapsed.rows.find((row) => row.id === drop.keepId);
+      if (keep?.txId) rewires.set(keep.txId, keep.id);
+    }
+    nextTransactions = transactions.map((tx) => {
+      const keepId = rewires.get(tx.id);
+      if (!keepId || tx.adhocId === keepId) return tx;
+      return { ...tx, adhoc: true, adhocId: keepId };
+    });
+    const changedTx = nextTransactions.filter((tx, i) => tx !== transactions[i]);
+    await idb().transaction("rw", [idb().adhocBudgets, idb().transactions], async () => {
+      for (const drop of collapsed.dropped) await idb().adhocBudgets.delete(drop.id);
+      for (const row of collapsed.rows) {
+        const prev = adhocBudgets.find((item) => item.id === row.id);
+        if (!prev || prev.txId !== row.txId || prev.paidOn !== row.paidOn) await idb().adhocBudgets.put(row);
+      }
+      for (const tx of changedTx) await idb().transactions.put(tx);
+    });
+  }
   return {
     accounts,
     categories,
-    transactions,
+    transactions: nextTransactions,
     recurring,
     budgets,
     trips,
@@ -313,7 +336,7 @@ async function loadAll(): Promise<Omit<AppState, keyof Dispatchers | "hydrate" |
     retirement: retirementRows[0] ?? null,
     allowances,
     oneOffs,
-    adhocBudgets,
+    adhocBudgets: collapsed.rows,
     deposits,
     promoSavings: promoSavings ?? [],
     yearlyPlans,

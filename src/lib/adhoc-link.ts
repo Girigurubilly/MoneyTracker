@@ -69,6 +69,49 @@ export function adhocFromTx(tx: Transaction, existing: AdhocBudget | undefined, 
   };
 }
 
+function samePostedTwin(a: AdhocBudget, b: AdhocBudget): boolean {
+  if (!a.paidOn || !b.paidOn) return false;
+  if (a.date !== b.date || a.currency !== b.currency) return false;
+  if (Math.abs(a.amount - b.amount) >= 0.01) return false;
+  if ((a.accountId || "") !== (b.accountId || "")) return false;
+  if ((a.tripId || "") !== (b.tripId || "")) return false;
+  return a.label === b.label || Boolean(a.labelZh && a.labelZh === b.labelZh);
+}
+
+/** Pairs left by posting a one-off without linking the new expense back to the scheduled row. */
+export function collapsePostedAdhocTwins(rows: AdhocBudget[]): { rows: AdhocBudget[]; dropped: { id: string; keepId: string }[] } {
+  const dropped: { id: string; keepId: string }[] = [];
+  const skip = new Set<string>();
+  const replacement = new Map<string, AdhocBudget>();
+  for (let i = 0; i < rows.length; i++) {
+    if (skip.has(rows[i].id)) continue;
+    for (let j = i + 1; j < rows.length; j++) {
+      if (skip.has(rows[j].id)) continue;
+      const a = replacement.get(rows[i].id) ?? rows[i];
+      const b = rows[j];
+      if (!samePostedTwin(a, b)) continue;
+      const aLinked = Boolean(a.txId);
+      const bLinked = Boolean(b.txId);
+      if (aLinked === bLinked) continue;
+      const linked = aLinked ? a : b;
+      const other = aLinked ? b : a;
+      const preferOther = Boolean(other.plannerKey || other.priceCards?.length || other.valueCards?.length);
+      const keep = preferOther ? { ...other, txId: linked.txId, paidOn: other.paidOn || linked.paidOn } : linked;
+      const drop = keep.id === linked.id ? other : linked;
+      skip.add(drop.id);
+      replacement.set(keep.id, keep);
+      dropped.push({ id: drop.id, keepId: keep.id });
+      if (skip.has(rows[i].id)) break;
+    }
+  }
+  if (!dropped.length) return { rows, dropped };
+  const dropIds = new Set(dropped.map((d) => d.id));
+  return {
+    rows: rows.filter((r) => !dropIds.has(r.id)).map((r) => replacement.get(r.id) ?? r),
+    dropped,
+  };
+}
+
 export function txFromAdhoc(tx: Transaction, row: AdhocBudget): Transaction {
   return {
     ...tx,

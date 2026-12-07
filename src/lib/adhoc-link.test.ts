@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { adhocFromTx, findPairedAdhoc, findPairedTx, txFromAdhoc } from "./adhoc-link.ts";
+import { adhocFromTx, collapsePostedAdhocTwins, findPairedAdhoc, findPairedTx, txFromAdhoc } from "./adhoc-link.ts";
 import type { AdhocBudget, Transaction } from "./types.ts";
 
 function tx(partial: Partial<Transaction> & Pick<Transaction, "id">): Transaction {
@@ -74,5 +74,16 @@ describe("adhoc pairing", () => {
     const row = adhocFromTx(future, undefined, "2026-11-15");
     assert.equal(row.paidOn, undefined);
     assert.equal(row.date, "2026-11-20");
+  });
+
+  it("drops the extra one-off created when a scheduled item is posted", () => {
+    const scheduled = hold({ id: "plan", date: "2026-12-07", month: "2026-12", paidOn: "2026-12-07", accountId: "scb", plannerKey: "uffizi" });
+    const twin = hold({ id: "twin", date: "2026-12-07", month: "2026-12", paidOn: "2026-12-07", accountId: "scb", txId: "t1" });
+    const collapsed = collapsePostedAdhocTwins([scheduled, twin]);
+    assert.deepEqual(collapsed.dropped, [{ id: "twin", keepId: "plan" }]);
+    assert.equal(collapsed.rows.length, 1);
+    assert.equal(collapsed.rows[0].id, "plan");
+    assert.equal(collapsed.rows[0].txId, "t1");
+    assert.equal(collapsed.rows[0].plannerKey, "uffizi");
   });
 });

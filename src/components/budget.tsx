@@ -1119,6 +1119,7 @@ function PostAdhocBody({ item, onClose }: { item: AdhocBudget; onClose: () => vo
       payeeZh: item.labelZh,
       note: item.label,
       adhoc: true,
+      adhocId: item.id,
       tripId: item.tripId,
       tripManual: Boolean(item.tripId),
     });
